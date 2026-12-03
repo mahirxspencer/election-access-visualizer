@@ -1,31 +1,5 @@
 import { api } from "./client";
 
-//Get list of all voters
-// export async function getOklahomaVotersSummary(){
-//     const{data} = await api.get("/voters/summary");
-//     return data;
-// }
-
-// //Filter by party
-// export async function getOklahomaVotersByParty(party){
-//     const {data} = await api.get(`/voters/party/${party}`); //backticks for variable
-//     return data;
-// }
-
-// //Filter by county and party
-// export async function getOklahomaVotersByCountyAndParty(county, party){
-//     const {data} = await api.get(`voters/county/${county}/party/${party}`);
-//     return data;
-// }
-
-// //Filter by County
-// export async function getOklahomaVotersByCounty(county){
-//     const {data} = await api.get(`voters/county/${county}`);
-//     return data;
-// }
-
-// -----------------------------------------------------------------------------------------
-
 export async function getOklahomaVoterRegByCounty() {
 	const { data } = await api.get("/voters/registration/by-county");
 	return data;
@@ -45,8 +19,25 @@ export async function getRegisteredVotersByCounty({ countyName, party, page, siz
 	return data;
 }
 
-// get GUI-18 voter registration bubbles for Oklahoma
+// get GUI-18 voter registration bubbles for Oklahoma.
+// The API sends one array of latitudes, one of longitudes and one character per point
+// ("R"/"D"/"U"): 105,676 objects were 10.9 MB on the wire, this form is about 2 MB.
 export async function getOklahomaVoterRegBubbles() {
 	const { data } = await api.get("/voters/bubbles/census-block");
-	return data;
+	return decodeBubbleSeries(data);
+}
+
+function decodeBubbleSeries(series) {
+	const lat = series?.lat ?? [];
+	const lon = series?.lon ?? [];
+	const parties = series?.parties ?? "";
+	const length = Math.min(lat.length, lon.length, parties.length);
+
+	// The canvas overlay expects one object per point, so the compact payload is expanded once
+	// here rather than in the render loop.
+	const bubbles = new Array(length);
+	for (let i = 0; i < length; i += 1) {
+		bubbles[i] = { lat: lat[i], lon: lon[i], majorityParty: parties[i] };
+	}
+	return bubbles;
 }

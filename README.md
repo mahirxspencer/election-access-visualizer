@@ -26,6 +26,8 @@ chmod +x mvnw
 
 Default backend URL: `http://localhost:8080`
 
+`GET /api/health` answers `{"status":"ok","database":"up"}` with 200 when MongoDB replies to a ping, and 503 with `{"status":"degraded","database":"down"}` when it does not. This matters because the API starts normally even when the database is unreachable and then serves empty results for every endpoint.
+
 Important environment variables:
 
 ```bash
@@ -47,16 +49,36 @@ The API does not create or seed data; it reads these collections from the databa
 
 MongoDB collection names are case-sensitive, so `EAVS` and `cdCVAP` must keep their capitalisation.
 
-`/api/voters/bubbles/census-block` groups two million voters down to their census blocks, and it
-needs this index to do that without scanning every document: with it the aggregation is a covered
-distinct scan (about 1.0 s, 105,679 index keys, zero documents read) instead of a collection scan
-over 2,076,913 voters (about 3.6 s). Responses are gzipped, which takes the payload from 10.9 MB to
-2.6 MB on the wire:
+Three indexes carry the voter and EAVS endpoints:
 
 ```bash
 mongosh "mongodb://localhost:27017/416project" --eval \
   'db.voterswithbubble.createIndex({Census_Block: 1, "blockBubble.lon": 1, "blockBubble.lat": 1, "blockBubble.majorityParty": 1}, {name: "bubbles_covered"})'
+
+mongosh "mongodb://localhost:27017/416project" --eval \
+  'db.voterswithbubble.createIndex({County_Desc: 1, PolitalAff: 1}, {name: "county_party"})'
+
+mongosh "mongodb://localhost:27017/416project" --eval \
+  'db.EAVS.createIndex({state_fips: 1, year: 1}, {name: "state_year"}); db.EAVS.createIndex({year: 1}, {name: "year"})'
 ```
+
+`bubbles_covered` turns the census-block grouping into a covered distinct scan over 105,676 index
+keys (about 1 s, zero documents read) instead of a collection scan over the 2,076,913 voters (about
+3.6 s). `county_party` is what makes the county lookups cheap: counting one county's voters drops
+from 2,412 ms to 15 ms and the paged name list from 725 ms to about 16 ms. The EAVS indexes cover
+`findByStateFipsAndYear` and `findByYear`, the two queries behind every `/api/eavs/**` endpoint.
+
+Two voter views are too expensive to recompute per request: grouping 2.08M voters by county and by
+census block each cost about 2.3 s of scanning. The collection is a static extract that no endpoint
+writes, so both are computed once per process and reused — `/api/voters/registration/by-county`
+answers in about 5 ms after its first call, down from 3.8 s on every request. Restart the API after
+loading a new extract to pick up the change.
+
+The bubble payload is sent as three parallel arrays (latitudes, longitudes, and one party character
+per point) with coordinates rounded to five decimals, instead of one object per block. That is
+2.1 MB, or 0.7 MB gzipped, for the same 105,676 points; the object form was 10.9 MB, or 2.7 MB
+gzipped. The first request after a restart still pays the aggregation and JVM warm-up (about 9 s);
+every later one is answered from memory in about 0.09 s.
 
 Database names are only a connection setting: the dataset used during development lives in
 `416project`, so those runs need

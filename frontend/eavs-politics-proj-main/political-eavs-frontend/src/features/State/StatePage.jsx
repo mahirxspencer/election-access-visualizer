@@ -36,6 +36,8 @@ import { getCvapScoreForState } from "../../api/cvap";
 import { getEquipmentQualityVsRejects, getVotingEquipmentByCounty } from "../../api/equipment";
 import EquipmentQualityBubbleModal from "./EquipmentQualityBubbleModal";
 import RegisteredVotersModal from "./RegisteredVotersModal";
+import DataErrorBanner from "../common/DataErrorBanner";
+import { markLoadError } from "../common/loadErrors";
 
 // Every jurisdiction that the EAVS data addresses. Counties are drawn for each of
 // them; the CVAP comparison stays limited to the two states that actually carry
@@ -103,6 +105,16 @@ export default function StatePage() {
 	const [tab, setTab] = useState("provisional"); // right-column tabs
 	const [showBubbles, setShowBubbles] = useState(false);
 
+	// A failed fetch leaves an empty panel, so every source records its own error and the
+	// banner reports the first one instead of showing a blank chart with no explanation.
+	const [loadErrors, setLoadErrors] = useState({});
+	const dataError = Object.values(loadErrors)[0] || "";
+
+	// Errors belong to the state that produced them, so they are dropped when the state changes.
+	useEffect(() => {
+		setLoadErrors({});
+	}, [id]);
+
 	// Data states for barchart / table / choropleth
 	const [categorySummary, setCategorySummary] = useState(null); // GUI-3 data for chart
 	const [categoryRegions, setCategoryRegions] = useState([]); // GUI-4 data for table
@@ -134,8 +146,10 @@ export default function StatePage() {
 			const data = await getEquipmentQualityVsRejects(id, 2024);
 			setEquipBubbleData(data || []);
 			setShowEquipBubble(true);
+			markLoadError(setLoadErrors, "equipBubble", "");
 		} catch (err) {
 			console.error("Failed to load equipment quality vs rejects:", err);
+			markLoadError(setLoadErrors, "equipBubble", "Equipment quality data is unavailable.");
 		}
 	};
 
@@ -154,8 +168,10 @@ export default function StatePage() {
 				const pct = typeof data?.cvapEligiblePct === "number" ? data.cvapEligiblePct.toFixed(1) : null;
 
 				setCvapPct(pct);
+				markLoadError(setLoadErrors, "cvap", "");
 			} catch (err) {
 				console.error("Failed to load CVAP score:", err);
+				markLoadError(setLoadErrors, "cvap", "CVAP data is unavailable.");
 				setCvapPct(null);
 			}
 		};
@@ -194,9 +210,11 @@ export default function StatePage() {
 					setCategorySummary(data.summary || {});
 					setCategoryRegions(data.counties || []);
 					setCategoryTotal(data.counties || null);
+					markLoadError(setLoadErrors, "category", "");
 				}
 			} catch (err) {
 				console.error(`Failed to load ${category} data:`, err);
+				markLoadError(setLoadErrors, "category", "Category data is unavailable.");
 				setCategorySummary({});
 				setCategoryRegions([]);
 				setCategoryTotal(null);
@@ -217,8 +235,10 @@ export default function StatePage() {
 			try {
 				const data = await getVotingEquipmentByCounty(id, 2024);
 				setEquipmentByCounty(Array.isArray(data) ? data : []);
+				markLoadError(setLoadErrors, "equipment", "");
 			} catch (err) {
 				console.error("Failed to load voting equipment data:", err);
+				markLoadError(setLoadErrors, "equipment", "Voting equipment data is unavailable.");
 				setEquipmentByCounty([]);
 			}
 		};
@@ -234,8 +254,10 @@ export default function StatePage() {
 			try {
 				const data = await getOklahomaVoterRegByCounty();
 				setVoterRegData(data || []);
+				markLoadError(setLoadErrors, "voterReg", "");
 			} catch (err) {
 				console.error("Failed to load voter registration data:", err);
+				markLoadError(setLoadErrors, "voterReg", "Voter registration data is unavailable.");
 				setVoterRegData([]);
 			}
 		};
@@ -253,8 +275,10 @@ export default function StatePage() {
 			try {
 				const data = await getOklahomaVoterRegBubbles();
 				setVoterBubbleData(Array.isArray(data) ? data : []);
+				markLoadError(setLoadErrors, "bubbles", "");
 			} catch (err) {
 				console.error("Failed to load voter bubble data:", err);
+				markLoadError(setLoadErrors, "bubbles", "Voter registration bubbles are unavailable.");
 				setVoterBubbleData([]);
 			}
 		};
@@ -370,6 +394,7 @@ export default function StatePage() {
 
 				{/* Right column */}
 				<Box sx={{ flex: 1, p: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+					<DataErrorBanner message={dataError} />
 					{/* GUI-2 CVAP % (political party detailed only) */}
 					{isPoliticalPartyDetailed && (
 						<Paper sx={{ p: 2, mb: 1, display: "flex", flexDirection: "row", justifyContent: "space-around" }}>

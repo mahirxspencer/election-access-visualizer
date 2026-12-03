@@ -1,7 +1,11 @@
 package com.example.server.services;
 
+import com.example.server.dtos.CensusBlockBubbleDTO;
+import com.example.server.dtos.CensusBlockBubbleSeriesDTO;
 import com.example.server.dtos.PagedVoterNamesDTO;
 import com.example.server.dtos.VoterNameDTO;
+import com.example.server.dtos.VoterRegCountyAggDTO;
+import com.example.server.dtos.VoterRegCountyDTO;
 import com.example.server.models.Voter;
 import com.example.server.repositories.VoterRepository;
 import org.junit.jupiter.api.Test;
@@ -17,6 +21,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +37,50 @@ class VoterServiceTest {
 
     private static Voter voter(String name, String party) {
         return new Voter(name, party, "Adair", "04001", null);
+    }
+
+    @Test
+    void getVoterRegByCounty_derivesStatewideTotalFromRowsWithoutCountingAgain() {
+        when(voterRepository.aggregateByCounty()).thenReturn(List.of(
+                new VoterRegCountyAggDTO("Adair", 40, 10, 20, 5),
+                new VoterRegCountyAggDTO("Beaver", 60, 30, 20, 5)
+        ));
+
+        List<VoterRegCountyDTO> rows = voterService.getVoterRegByCounty();
+
+        // 40/100 and 60/100: the total comes from the rows, so no count() over 2M docs is issued.
+        assertThat(rows).extracting(VoterRegCountyDTO::percent_registered).containsExactly(40.0, 60.0);
+        assertThat(rows).extracting(VoterRegCountyDTO::other).containsExactly(5L, 5L);
+        verify(voterRepository, never()).count();
+    }
+
+    @Test
+    void getVoterRegByCounty_isComputedOncePerProcess() {
+        when(voterRepository.aggregateByCounty()).thenReturn(List.of(
+                new VoterRegCountyAggDTO("Adair", 10, 4, 4, 2)
+        ));
+
+        voterService.getVoterRegByCounty();
+        voterService.getVoterRegByCounty();
+
+        verify(voterRepository, times(1)).aggregateByCounty();
+    }
+
+    @Test
+    void getCensusBlockBubbleSeries_encodesPartiesAndRoundsCoordinates() {
+        when(voterRepository.getCensusBlockBubbles()).thenReturn(List.of(
+                new CensusBlockBubbleDTO("401099800001000", "R", -97.123456789, 35.987654321),
+                new CensusBlockBubbleDTO("401099800001001", "D", -96.5, 36.25),
+                new CensusBlockBubbleDTO("401099800001002", "I", -95.0, 34.0),
+                // A block without geometry cannot be drawn, so it must not reach the wire.
+                new CensusBlockBubbleDTO("401099800001003", "R", null, 35.0)
+        ));
+
+        CensusBlockBubbleSeriesDTO series = voterService.getCensusBlockBubbleSeries();
+
+        assertThat(series.parties()).isEqualTo("RDU");
+        assertThat(series.lat()).containsExactly(35.98765, 36.25, 34.0);
+        assertThat(series.lon()).containsExactly(-97.12346, -96.5, -95.0);
     }
 
     @Test

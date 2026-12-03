@@ -21,6 +21,8 @@ import EquipmentByStateTable from "./EquipmentByStateTable";
 import EquipmentSummaryTable from "./EquipmentSummaryTable";
 import EquipmentByStateModal from "./EquipmentByStateModal";
 import CompareModal from "./CompareModal";
+import DataErrorBanner from "../common/DataErrorBanner";
+import { markLoadError } from "../common/loadErrors";
 import { getVotingEquipmentByState } from "../../api/equipment";
 import {
 	getCumulativeCompareStateData,
@@ -51,14 +53,21 @@ export default function SplashPage() {
 	// Data state for compare table (GUI-15/21/22/23)
 	const [compareData, setCompareData] = useState(null);
 
+	// A failed fetch used to leave an empty panel, so each source records its own error and
+	// the banner reports the first one instead of rendering a blank table.
+	const [loadErrors, setLoadErrors] = useState({});
+	const dataError = Object.values(loadErrors)[0] || "";
+
 	// fetch equipment by state data (GUI-12) on mount
 	useEffect(() => {
 		const fetchEquipment = async () => {
 			try {
 				const data = await getVotingEquipmentByState(2024);
 				setEquipmentByStateRows(data.states || []);
+				markLoadError(setLoadErrors, "equipment", "");
 			} catch (err) {
 				console.error("Failed to load GUI-12 equipment data", err);
+				markLoadError(setLoadErrors, "equipment", "Equipment by state is unavailable.");
 				setEquipmentByStateRows([]);
 			}
 		};
@@ -73,8 +82,10 @@ export default function SplashPage() {
 				try {
 					const data = await getCumulativeCompareStateData();
 					setCompareData(data);
+					markLoadError(setLoadErrors, "compare", "");
 				} catch (err) {
 					console.error("Failed to load GUI-15 data", err);
+					markLoadError(setLoadErrors, "compare", "The comparison could not be loaded.");
 				}
 			};
 
@@ -84,8 +95,10 @@ export default function SplashPage() {
 				try {
 					const data = await getOptInOutCompareStateData();
 					setCompareData(data);
+					markLoadError(setLoadErrors, "compare", "");
 				} catch (err) {
 					console.error("Failed to load GUI-21 data", err);
+					markLoadError(setLoadErrors, "compare", "The comparison could not be loaded.");
 				}
 			};
 
@@ -95,8 +108,10 @@ export default function SplashPage() {
 				try {
 					const data = await getRegCompareStateData();
 					setCompareData(data);
+					markLoadError(setLoadErrors, "compare", "");
 				} catch (err) {
 					console.error("Failed to load GUI-22 data", err);
+					markLoadError(setLoadErrors, "compare", "The comparison could not be loaded.");
 				}
 			};
 
@@ -106,17 +121,16 @@ export default function SplashPage() {
 				try {
 					const data = await getEarlyVotingCompareStateData();
 					setCompareData(data);
+					markLoadError(setLoadErrors, "compare", "");
 				} catch (err) {
 					console.error("Failed to load GUI-23 data", err);
+					markLoadError(setLoadErrors, "compare", "The comparison could not be loaded.");
 				}
 			};
 
 			fetchGui23();
 		}
 	}, [compareMode]);
-
-	// record stacking order (so the most recent toggle appears on top)
-	const [stackOrder, setStackOrder] = useState([]);
 
 	const onEachState = (feature, layer) => {
 		layer.on({
@@ -128,11 +142,6 @@ export default function SplashPage() {
 	};
 
 	const togglePanel = (panel) => {
-		setStackOrder((prev) => {
-			const exists = prev.includes(panel);
-			if (exists) return prev.filter((p) => p !== panel); // remove if toggled off
-			return [...prev.filter((p) => p !== panel), panel]; // move to top if toggled on
-		});
 		if (panel === "byState") setIsEquipmentTable((prev) => !prev);
 		if (panel === "summary") setSummary((prev) => !prev);
 	};
@@ -233,8 +242,9 @@ export default function SplashPage() {
 					}}>
 					<Typography variant="subtitle1">Filters</Typography>
 					<Divider />
+					<DataErrorBanner message={dataError} />
 					{/* Stack panels — equal width and height when both active */}
-					{stackOrder.length > 0 && (
+					{(isEquipmentTable || isSummary) && (
 						<Box
 							sx={{
 								display: "flex",

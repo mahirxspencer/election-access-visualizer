@@ -40,12 +40,12 @@
 | --- | --- |
 | `cd backend/server && ./mvnw -B test` | exit 0 — 16 tests, 0 failures, 0 errors |
 | `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm run lint` | exit 0 |
-| `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm run build` | exit 0 — 2,376.75 kB JS (gzip 756.96 kB) |
+| `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm run build` | exit 0 — 908.11 kB main chunk (gzip 289.79 kB) plus a lazily loaded 2,505.09 kB county layer |
 | `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm audit --audit-level=moderate` | exit 0 — 0 vulnerabilities |
 
-Backend tests are `EavsServiceTest` (3), `VoterServiceTest` (6), `ApiContractTest` (6) and
-`ServerApplicationTests` (1). The CI workflow runs the backend tests and the frontend lint and build;
-it has not yet been executed on GitHub.
+Backend tests are `EavsServiceTest` (3), `VoterServiceTest` (9), `ApiContractTest` (6),
+`HealthControllerTest` (2) and `ServerApplicationTests` (1) — 21 in total. The CI workflow runs the
+backend tests and the frontend lint and build, and both jobs pass on GitHub.
 
 Runtime checks against the packaged jar with a local MongoDB: a foreign `Origin` on
 `/api/felonyPolicies/all` returns 403 with no `Access-Control-Allow-Origin` header, the configured
@@ -60,4 +60,6 @@ ranges in `package.json` are unchanged, and no advisories remain at moderate sev
 
 ## Remaining warning
 
-The frontend build works, but Vite reports a large JS chunk of about 2.38 MB before gzip. This is not a build failure, but it is worth improving through route-based lazy loading or manual chunking.
+The frontend build works, and the county geometry is already a separate lazy chunk (2,505.09 kB). The
+main chunk is still 908.11 kB before gzip (289.79 kB after) because MUI, Leaflet, d3 and the data grid
+all land in it; splitting those vendor groups is the remaining improvement and is not a build failure.

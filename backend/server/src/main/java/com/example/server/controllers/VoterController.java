@@ -2,7 +2,7 @@ package com.example.server.controllers;
 
 import com.example.server.CountyPartyCount;
 import com.example.server.CountySummary;
-import com.example.server.dtos.CensusBlockBubbleDTO;
+import com.example.server.dtos.CensusBlockBubbleSeriesDTO;
 import com.example.server.dtos.PagedVoterNamesDTO;
 import com.example.server.dtos.VoterRegCountyDTO;
 import com.example.server.models.Voter;
@@ -42,8 +42,8 @@ public class VoterController {
 
     //GUI 18
     @GetMapping("/bubbles/census-block")
-    public List<CensusBlockBubbleDTO> getCensusBlockBubbles() {
-        return voterService.getCensusBlockBubbles();
+    public CensusBlockBubbleSeriesDTO getCensusBlockBubbles() {
+        return voterService.getCensusBlockBubbleSeries();
     }
 
     //GUI-19

@@ -16,14 +16,6 @@ function FitBounds({ feature }) {
 	return null;
 }
 
-// simple seeded-ish value so counties are stable without real data
-// const pseudoValue = (str, min = 10, max = 500) => {
-// 	let h = 0;
-// 	for (let i = 0; i < str.length; i++) h = (h << 5) - h + str.charCodeAt(i);
-// 	const r = Math.abs(h % 997) / 997;
-// 	return Math.round(min + r * (max - min));
-// };
-
 // categorical palette (avoid red/blue)
 const EQUIP_COLORS = {
 	"DRE no VVPAT": "#8e44ad", // purple
@@ -61,49 +53,6 @@ function EquipmentLegend({ mode }) {
 	}, [map, mode]);
 	return null;
 }
-// Helper for stripe pattern for GUI-10 map
-function EquipmentPatterns() {
-	const map = useMap();
-
-	useEffect(() => {
-		const svg = map.getPanes().overlayPane.querySelector("svg");
-		if (!svg || svg.querySelector("#equip-patterns")) return;
-
-		const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-		defs.setAttribute("id", "equip-patterns");
-
-		Object.entries(EQUIP_COLORS).forEach(([, color], idx) => {
-			const pattern = document.createElementNS("http://www.w3.org/2000/svg", "pattern");
-			pattern.setAttribute("id", `equip-stripe-${idx}`);
-			pattern.setAttribute("patternUnits", "userSpaceOnUse");
-			pattern.setAttribute("width", "8");
-			pattern.setAttribute("height", "8");
-			pattern.setAttribute("patternTransform", "rotate(45)");
-
-			const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-			rect.setAttribute("width", "8");
-			rect.setAttribute("height", "8");
-			rect.setAttribute("fill", color);
-
-			const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-			line.setAttribute("x1", "0");
-			line.setAttribute("y1", "0");
-			line.setAttribute("x2", "0");
-			line.setAttribute("y2", "8");
-			line.setAttribute("stroke", "white");
-			line.setAttribute("stroke-width", "2");
-
-			pattern.appendChild(rect);
-			pattern.appendChild(line);
-			defs.appendChild(pattern);
-		});
-
-		svg.insertBefore(defs, svg.firstChild);
-	}, [map]);
-
-	return null;
-}
-
 export default function StateMap({
 	stateFeature, // GeoJSON feature for the selected state
 	stateFips, // e.g. "08"
@@ -298,7 +247,7 @@ export default function StateMap({
 			color: EQUIP_COLORS[stripeType], // stripe color
 			weight: 1.2,
 			fillOpacity: 0.85,
-			dashArray: "6 4", // diagonal stripe effect
+			dashArray: "6 4", // dashed outline marks a county with more than one equipment type
 		};
 	};
 
@@ -370,9 +319,6 @@ export default function StateMap({
 					center={[37.8, -96]}
 					zoomControl={true}>
 					<TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-
-					{/* SVG patterns for equipment overlay */}
-					{equipmentMode === "type" && <EquipmentPatterns />}
 
 					{/* Base state outline */}
 					<GeoJSON data={stateFeature} style={baseStyle} />
