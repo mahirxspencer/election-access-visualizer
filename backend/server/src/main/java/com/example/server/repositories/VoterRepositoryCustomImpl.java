@@ -2,6 +2,7 @@ package com.example.server.repositories;
 
 import com.example.server.dtos.CensusBlockBubbleDTO;
 import com.example.server.dtos.VoterRegCountyAggDTO;
+import com.example.server.models.Voter;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -34,7 +35,8 @@ public class VoterRepositoryCustomImpl implements VoterRepositoryCustom {
 
                 Aggregation.sort(Sort.Direction.ASC, "county")
         );
-        return mongoTemplate.aggregate(agg, "voters", VoterRegCountyAggDTO.class)
+        // Derive the collection name from the model so it cannot drift from @Document.
+        return mongoTemplate.aggregate(agg, mongoTemplate.getCollectionName(Voter.class), VoterRegCountyAggDTO.class)
                 .getMappedResults();
     }
 
@@ -50,6 +52,7 @@ public class VoterRepositoryCustomImpl implements VoterRepositoryCustom {
                         .and("_id").as("censusBlock")
         );
 
-        return mongoTemplate.aggregate(agg, "voters", CensusBlockBubbleDTO.class).getMappedResults();
+        return mongoTemplate.aggregate(agg, mongoTemplate.getCollectionName(Voter.class), CensusBlockBubbleDTO.class)
+                .getMappedResults();
     }
 }

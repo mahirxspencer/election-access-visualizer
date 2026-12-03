@@ -6,7 +6,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.util.List;
 
-@Document("eavs")
+@Document("EAVS")
 public class Eavs {
 
     @Id

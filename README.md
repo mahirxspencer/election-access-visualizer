@@ -40,11 +40,13 @@ The API does not create or seed data; it reads these collections from the databa
 
 | Collection | Model | Used by |
 | --- | --- | --- |
-| `eavs` | `Eavs` | every `/api/eavs/**` endpoint |
-| `voters` | `Voter` | every `/api/voters/**` endpoint |
-| `felony_policy` | `FelonyPolicy` | `/api/felonyPolicies/**` |
-| `cdcvap` | `CDcvap` | CVAP lookups behind `/api/eavs/cvapPct/**` and the opt-in/opt-out comparison |
-| `VoteResult` | `PoliticalPartyVotes` | `/api/stateVotes/**` |
+| `EAVS` | `Eavs` | every `/api/eavs/**` endpoint |
+| `voterswithbubble` | `Voter` | every `/api/voters/**` endpoint (the `blockBubble` sub-document is required for `/api/voters/bubbles/census-block`) |
+| `felony` | `FelonyPolicy` | `/api/felonyPolicies/**` |
+| `cdCVAP` | `CDcvap` | CVAP lookups behind `/api/eavs/cvapPct/**` and the opt-in/opt-out comparison |
+| `VoteResult` | `PoliticalPartyVotes` | `/api/stateVotes/**` (not present in the local dataset, so that endpoint returns empty) |
+
+MongoDB collection names are case-sensitive, so `EAVS` and `cdCVAP` must keep their capitalisation.
 
 Data expectations that the code relies on:
 
