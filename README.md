@@ -93,10 +93,15 @@ APPLY=true mongosh "mongodb://localhost:27017/416project" --quiet --file scripts
 The script is idempotent: a second run finds nothing left to change. Treat any remaining row whose
 first two digits differ from `state_fips` as untrustworthy.
 
-County geometry is independent of those rows: the state map draws every county from
-`src/data/county-boundaries.json` (all 3,221 counties), which `scripts/build-county-boundaries.js`
-regenerates from the Census-derived boundaries published with the Plotly datasets at four decimal
-places of precision.
+County geometry is independent of those rows: `src/data/county-boundaries.json` holds all 3,221 counties
+and `scripts/build-county-boundaries.js` regenerates it from the Census-derived boundaries published with
+the Plotly datasets. It is imported dynamically in `StatePage.jsx`, so its 2.4 MB arrives only on a state
+page that draws counties instead of in the main bundle.
+
+Drawing them is still gated in code: `StatePage.jsx` keeps `FIPS_TO_ABBR = { "08": "CO", 10: "DE", 45:
+"SC", 40: "OK" }` and only marks those four as detailed, so the county choropleth and equipment overlay
+stay unavailable for the other states even though their rows and geometry exist. Widening that map is
+the change needed to use the national layer.
 
 Data expectations that the code relies on:
 
@@ -108,7 +113,8 @@ Data expectations that the code relies on:
 - `year` must be numeric (`2024`); every EAVS endpoint filters on it.
 - EAVS covers all 56 jurisdictions and 49 of them carry more than one county (California has 58 rows,
   Texas 254). Alaska, DC, Puerto Rico, Guam, the US Virgin Islands, American Samoa and the Northern
-  Mariana Islands carry a single state-level row.
+  Mariana Islands carry a single state-level row. That is what the endpoints return; the county-level
+  screens are a narrower subset, as noted above.
 - The CVAP and vote collections are much narrower than EAVS: `countyCVAP`, `cdCVAP` and both `Dem-rep ...`
   collections hold Delaware and South Carolina only, so the CVAP comparison and opt-in/opt-out views are
   empty for other states until that data is added.

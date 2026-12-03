@@ -20,7 +20,6 @@ import { styled } from "@mui/material/styles";
 import "leaflet/dist/leaflet.css";
 
 import usStates from "../../data/us-states.json";
-import countyBoundaries from "../../data/county-boundaries.json";
 import StateMap from "./StateMap";
 import CategoryBarChart from "./CategoryBarChart";
 import CategoryTable from "./CategoryTable";
@@ -64,6 +63,27 @@ export default function StatePage() {
 	const stateFeature = usStates.features.find((f) => f.id === id);
 	const isDetailed = DETAILED_STATES.includes(FIPS_TO_ABBR[id]);
 	const isPoliticalPartyDetailed = POLITICAL_PARTY_DETAILED.includes(FIPS_TO_ABBR[id]);
+
+	// The national county layer is 2.4 MB, so it is fetched on demand for the states
+	// that draw it instead of shipping in the main bundle for every visitor.
+	const [countyFeatures, setCountyFeatures] = useState([]);
+	useEffect(() => {
+		if (!isDetailed) {
+			setCountyFeatures([]);
+			return undefined;
+		}
+		let active = true;
+		import("../../data/county-boundaries.json")
+			.then((module) => {
+				if (active) setCountyFeatures(module.default.features);
+			})
+			.catch(() => {
+				if (active) setCountyFeatures([]);
+			});
+		return () => {
+			active = false;
+		};
+	}, [isDetailed]);
 
 	// Header controls
 	const [category, setCategory] = useState("provisional"); // drives choropleth type later
@@ -323,7 +343,7 @@ export default function StatePage() {
 								equipmentMode={equipOverlay}
 								equipmentByCounty={equipmentByCounty}
 								choroplethTotal={mapChoroplethData}
-								countyFeatures={countyBoundaries.features}
+								countyFeatures={countyFeatures}
 								showBubbles={showBubbles}
 								voterBubbleData={voterBubbleData}
 								onCountyClick={(countyName) => {
