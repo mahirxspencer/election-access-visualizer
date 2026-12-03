@@ -48,6 +48,33 @@ The API does not create or seed data; it reads these collections from the databa
 
 MongoDB collection names are case-sensitive, so `EAVS` and `cdCVAP` must keep their capitalisation.
 
+Database names are only a connection setting: the dataset used during development lives in
+`416project`, so those runs need
+
+```bash
+MONGODB_URI=mongodb://localhost:27017/416project ./mvnw spring-boot:run
+```
+
+Without it the API starts normally and answers every request with empty results, because the
+default URI points at an empty `electiondb`.
+
+#### Repairing `state_fips` in an existing dataset
+
+Some EAVS extracts store `state_fips` divided by ten (Delaware `10` becomes `1`, South Carolina
+`45` becomes `4`), which makes every FIPS-addressed endpoint return nothing. `state_abbr` survives
+that import intact, so the codes can be rebuilt from it:
+
+```bash
+# read-only preview
+mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-state-fips.js
+
+# write the corrected values
+APPLY=true mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-state-fips.js
+```
+
+`county_fips` is not repaired by that script: it holds the state code times 100 and can only be
+restored from the original extract.
+
 Data expectations that the code relies on:
 
 - `state_fips` must be stored as a two-character zero-padded **string** (`"08"`, `"10"`, `"45"`), not a number.
