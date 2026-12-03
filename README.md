@@ -106,8 +106,12 @@ Data expectations that the code relies on:
 - `county_fips` must be the five-digit zero-padded **string** GEOID (`"45001"`); the county-level tables
   and choropleths key on it directly.
 - `year` must be numeric (`2024`); every EAVS endpoint filters on it.
-- Only Delaware (`"10"`), South Carolina (`"45"`), Oklahoma (`"40"`) and Colorado (`"08"`) carry detailed
-  rows. Other states legitimately return empty payloads.
+- EAVS covers all 56 jurisdictions and 49 of them carry more than one county (California has 58 rows,
+  Texas 254). Alaska, DC, Puerto Rico, Guam, the US Virgin Islands, American Samoa and the Northern
+  Mariana Islands carry a single state-level row.
+- The CVAP and vote collections are much narrower than EAVS: `countyCVAP`, `cdCVAP` and both `Dem-rep ...`
+  collections hold Delaware and South Carolina only, so the CVAP comparison and opt-in/opt-out views are
+  empty for other states until that data is added.
 
 If the API returns empty results while the collections exist, check these three items first: database
 name, collection names, and `state_fips` format.
