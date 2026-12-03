@@ -93,6 +93,10 @@ public class VoterService {
     }
 
     public List<CensusBlockBubbleDTO> getCensusBlockBubbles() {
-        return voterRepository.getCensusBlockBubbles();
+        // A few census blocks have no bubble geometry at all, and a bubble without
+        // coordinates cannot be drawn, so they are dropped here rather than in the client.
+        return voterRepository.getCensusBlockBubbles().stream()
+                .filter(bubble -> bubble.lat() != null && bubble.lon() != null)
+                .toList();
     }
 }

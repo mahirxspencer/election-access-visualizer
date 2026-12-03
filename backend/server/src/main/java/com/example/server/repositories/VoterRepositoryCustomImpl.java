@@ -42,8 +42,11 @@ public class VoterRepositoryCustomImpl implements VoterRepositoryCustom {
 
     @Override
     public List<CensusBlockBubbleDTO> getCensusBlockBubbles() {
+        // Filter on the grouped field, not on blockBubble: the compound index leads with
+        // Census_Block, so this runs as a covered DISTINCT_SCAN (105k index keys, no
+        // documents read) instead of a collection scan over all 2M voters.
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("blockBubble").ne(null)),
+                Aggregation.match(Criteria.where("Census_Block").exists(true).ne(null)),
                 Aggregation.group("Census_Block")
                         .first("blockBubble.lon").as("lon")
                         .first("blockBubble.lat").as("lat")

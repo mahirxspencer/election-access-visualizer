@@ -121,7 +121,14 @@ export default function CategoryBarChart({ category = "provisional", data: exter
 			.style("fill", "#ddd")
 			.style("font-size", "12px");
 
-		g.append("g").call(d3.axisLeft(y)).selectAll("text").style("fill", "#ddd").style("font-size", "12px");
+		// d3's default tick count ignores the available height, which crams about a dozen
+		// labels into a short chart, so scale the count to the plot area instead.
+		const tickCount = Math.max(3, Math.min(10, Math.floor(innerHeight / 55)));
+		g.append("g")
+			.call(d3.axisLeft(y).ticks(tickCount))
+			.selectAll("text")
+			.style("fill", "#ddd")
+			.style("font-size", "12px");
 
 		// Bars
 		g.selectAll("rect")

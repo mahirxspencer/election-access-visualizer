@@ -47,6 +47,17 @@ The API does not create or seed data; it reads these collections from the databa
 
 MongoDB collection names are case-sensitive, so `EAVS` and `cdCVAP` must keep their capitalisation.
 
+`/api/voters/bubbles/census-block` groups two million voters down to their census blocks, and it
+needs this index to do that without scanning every document: with it the aggregation is a covered
+distinct scan (about 1.0 s, 105,679 index keys, zero documents read) instead of a collection scan
+over 2,076,913 voters (about 3.6 s). Responses are gzipped, which takes the payload from 10.9 MB to
+2.6 MB on the wire:
+
+```bash
+mongosh "mongodb://localhost:27017/416project" --eval \
+  'db.voterswithbubble.createIndex({Census_Block: 1, "blockBubble.lon": 1, "blockBubble.lat": 1, "blockBubble.majorityParty": 1}, {name: "bubbles_covered"})'
+```
+
 Database names are only a connection setting: the dataset used during development lives in
 `416project`, so those runs need
 

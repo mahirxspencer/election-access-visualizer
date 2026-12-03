@@ -1,66 +1,79 @@
 // src/features/State/VoterBubbleOverlay.jsx
-import { useEffect } from "react";
-import * as d3 from "d3";
-import L from "leaflet";
+import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
+
+const PARTY_COLOR = { R: "#e74c3c", D: "#3498db" };
+const RADIUS = 2; // fixed size per spec
+const Z_INDEX = 450; // above the overlay pane (400) so bubbles read over the choropleth
 
 export default function VoterBubbleOverlay({ bubbles = [] }) {
 	const map = useMap();
+	const canvasRef = useRef(null);
 
 	useEffect(() => {
-		if (!map || !Array.isArray(bubbles) || bubbles.length === 0) return;
+		if (!map) return undefined;
 
-		// --- Create SVG overlay ---
-		const svgLayer = L.svg({ clickable: true });
-		svgLayer.addTo(map);
+		// Oklahoma has around 105k populated census blocks. One SVG node per block meant
+		// 105k DOM elements, and re-projecting all of them on every pan. A single canvas
+		// draws the same points, skips anything off-screen, and never touches the DOM.
+		const container = map.getContainer();
+		const canvas = document.createElement("canvas");
+		canvas.style.position = "absolute";
+		canvas.style.left = "0";
+		canvas.style.top = "0";
+		canvas.style.width = "100%";
+		canvas.style.height = "100%";
+		canvas.style.pointerEvents = "none";
+		canvas.style.zIndex = String(Z_INDEX);
+		container.appendChild(canvas);
+		canvasRef.current = canvas;
 
-		const svg = d3.select(map.getPanes().overlayPane).select("svg");
-		const g = svg.append("g").attr("class", "voter-bubbles");
+		let frame = 0;
 
-		const blocks = bubbles.map((d) => ({
-			lat: d.lat,
-			lng: d.lon, // backend uses "lon"
-			party: d.majorityParty, // backend uses "majorityParty"
-		}));
+		const draw = () => {
+			const size = map.getSize();
+			const dpr = window.devicePixelRatio || 1;
+			const width = Math.round(size.x * dpr);
+			const height = Math.round(size.y * dpr);
+			if (canvas.width !== width || canvas.height !== height) {
+				canvas.width = width;
+				canvas.height = height;
+			}
 
-		const color = (party) =>
-			party === "R"
-				? "#e74c3c" // red
-				: party === "D"
-				? "#3498db" // blue
-				: "#95a5a6"; // fallback
+			const ctx = canvas.getContext("2d");
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx.clearRect(0, 0, size.x, size.y);
+			ctx.globalAlpha = 0.7;
 
-		const update = () => {
-			const project = (d) => {
-				const point = map.latLngToLayerPoint([d.lat, d.lng]);
-				return { x: point.x, y: point.y };
-			};
+			for (let i = 0; i < bubbles.length; i += 1) {
+				const bubble = bubbles[i];
+				if (typeof bubble.lat !== "number" || typeof bubble.lon !== "number") continue;
+				const point = map.latLngToContainerPoint([bubble.lat, bubble.lon]);
+				if (point.x < -RADIUS || point.y < -RADIUS || point.x > size.x + RADIUS || point.y > size.y + RADIUS) {
+					continue;
+				}
+				ctx.beginPath();
+				ctx.arc(point.x, point.y, RADIUS, 0, Math.PI * 2);
+				ctx.fillStyle = PARTY_COLOR[bubble.majorityParty] || "#95a5a6";
+				ctx.fill();
+			}
 
-			const projected = blocks.map((d) => ({
-				...d,
-				...project(d),
-			}));
-
-			const circles = g.selectAll("circle").data(projected);
-
-			circles
-				.join("circle")
-				.attr("cx", (d) => d.x)
-				.attr("cy", (d) => d.y)
-				.attr("r", 2) // fixed size per spec
-				.attr("fill", (d) => color(d.party))
-				.attr("fill-opacity", 0.7)
-				.attr("stroke", "#111")
-				.attr("stroke-width", 0.5);
+			ctx.globalAlpha = 1;
 		};
 
-		update();
-		map.on("zoomend moveend", update);
+		const schedule = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(draw);
+		};
+
+		draw();
+		map.on("move zoom viewreset resize", schedule);
 
 		return () => {
-			map.off("zoomend moveend", update);
-			svg.selectAll(".voter-bubbles").remove();
-			map.removeLayer(svgLayer);
+			cancelAnimationFrame(frame);
+			map.off("move zoom viewreset resize", schedule);
+			canvas.remove();
+			canvasRef.current = null;
 		};
 	}, [map, bubbles]);
 
