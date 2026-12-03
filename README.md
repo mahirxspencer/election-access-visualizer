@@ -72,14 +72,20 @@ mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eav
 APPLY=true mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-state-fips.js
 ```
 
-`county_fips` is not repaired by that script: it holds the state code times 100 and can only be
-restored from the original extract.
+`county_fips` is not repaired by that script. The current dataset was restored from a `mongodump`
+archive, so it carries real five-digit GEOIDs (`"45001"`), but that extract was built by matching
+jurisdiction names nationwide and 3,132 of the 6,461 rows name a same-titled county in another state
+(`ANDERSON COUNTY` in SC is stored as `48001`, which is Anderson County, Texas). Treat any row whose
+first two digits differ from `state_fips` as untrustworthy. `src/data/county-boundaries.json` covers
+only CO/DE/OK/SC, so remapping the rest needs an external county FIPS table.
 
 Data expectations that the code relies on:
 
 - `state_fips` must be stored as a two-character zero-padded **string** (`"08"`, `"10"`, `"45"`), not a number.
   The models map it to `String` and the services compare literal FIPS values, so numeric or unpadded
   values (`8`) do not match any endpoint.
+- `county_fips` must be the five-digit zero-padded **string** GEOID (`"45001"`); the county-level tables
+  and choropleths key on it directly.
 - `year` must be numeric (`2024`); every EAVS endpoint filters on it.
 - Only Delaware (`"10"`), South Carolina (`"45"`), Oklahoma (`"40"`) and Colorado (`"08"`) carry detailed
   rows. Other states legitimately return empty payloads.
