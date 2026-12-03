@@ -96,7 +96,9 @@ export default function EquipmentByStateModal({ open, stateRow, onClose }) {
 				},
 			}}>
 			<DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-				<Typography variant="h6">Voting Equipment By Category — {stateRow?.state ?? ""}</Typography>
+				<Typography variant="h6" component="span">
+					Voting Equipment By Category — {stateRow?.state ?? ""}
+				</Typography>
 				<IconButton onClick={onClose} sx={{ color: "#fff" }}>
 					<CloseIcon />
 				</IconButton>
