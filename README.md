@@ -44,7 +44,6 @@ The API does not create or seed data; it reads these collections from the databa
 | `voterswithbubble` | `Voter` | every `/api/voters/**` endpoint (the `blockBubble` sub-document is required for `/api/voters/bubbles/census-block`) |
 | `felony` | `FelonyPolicy` | `/api/felonyPolicies/**` |
 | `cdCVAP` | `CDcvap` | CVAP lookups behind `/api/eavs/cvapPct/**` and the opt-in/opt-out comparison |
-| `VoteResult` | `PoliticalPartyVotes` | `/api/stateVotes/**` (not present in the local dataset, so that endpoint returns empty) |
 
 MongoDB collection names are case-sensitive, so `EAVS` and `cdCVAP` must keep their capitalisation.
 
@@ -79,8 +78,9 @@ elsewhere (`ANDERSON COUNTY` in SC was `48001`, Anderson County, Texas).
 `scripts/repair-eavs-county-fips.js` rewrites every row whose county code does not start with its own
 `state_fips`, using the county named in the jurisdiction when it states one (`CITY OF ALMA - BUFFALO
 COUNTY`) and the Census county-subdivision gazetteer when the unit is a town or city (`FRANKLIN` is
-Franklin town, in Hancock County, not Franklin County). It refuses to guess, so multi-county cities
-and Connecticut towns are left alone:
+Franklin town, in Hancock County, not Franklin County; Connecticut needs the 2020 edition of the
+gazetteer because the 2023 one reports planning regions there instead of counties). It refuses to
+guess, so jurisdictions it cannot place are left alone:
 
 ```bash
 # one-off references, then dry run / apply (download commands in the script header)
@@ -88,11 +88,15 @@ mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eav
 APPLY=true mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-county-fips.js
 ```
 
-98 rows keep a foreign code after that run: 56 Wisconsin cities that genuinely span two counties
-(Abbotsford, Appleton, Marshfield), 41 Connecticut towns (Connecticut retired its counties in 2022, so
-the gazetteer now reports planning regions there), and Lincoln, Maine, where a town and a plantation
-share the name. The script is idempotent: a second run finds nothing left to change. Treat any
-remaining row whose first two digits differ from `state_fips` as untrustworthy.
+57 rows keep a foreign code after that run: 56 Wisconsin cities that genuinely span two counties
+(Abbotsford, Appleton, Marshfield) and Lincoln, Maine, where a town and a plantation share the name.
+The script is idempotent: a second run finds nothing left to change. Treat any remaining row whose
+first two digits differ from `state_fips` as untrustworthy.
+
+County geometry is independent of those rows: the state map draws every county from
+`src/data/county-boundaries.json` (all 3,221 counties), which `scripts/build-county-boundaries.js`
+regenerates from the Census-derived boundaries published with the Plotly datasets at four decimal
+places of precision.
 
 Data expectations that the code relies on:
 

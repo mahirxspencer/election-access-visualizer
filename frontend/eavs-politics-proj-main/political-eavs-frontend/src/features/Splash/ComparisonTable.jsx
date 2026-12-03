@@ -1,7 +1,6 @@
 //ComparisonTable.jsx
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Typography } from "@mui/material";
 //import { useEffect, useState } from "react";
-// import { getDelawareData, getSouthCarolinaData } from "../../api/stateVotes";
 
 export default function ComparisonTable({ mode, data }) {
 	// HARD GUARD: data shape must match mode

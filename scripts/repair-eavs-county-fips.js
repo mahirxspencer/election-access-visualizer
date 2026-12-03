@@ -33,7 +33,12 @@
 
 const APPLY = String(process.env.APPLY || "").toLowerCase() === "true";
 const COUNTY_REF = process.env.COUNTY_REF || "scripts/data/national_county2020.txt";
-const TOWN_REF = process.env.TOWN_REF || "scripts/data/2023_Gaz_cousubs_national.txt";
+// The 2023 gazetteer reports Connecticut's planning regions, which are not
+// counties, so the 2020 edition is read as well for the towns it can place.
+const TOWN_REFS = (
+	process.env.TOWN_REFS ||
+	"scripts/data/2023_Gaz_cousubs_national.txt,scripts/data/2020_Gaz_cousubs_national.txt"
+).split(",").map(function (p) { return p.trim(); }).filter(Boolean);
 
 const fs = require("fs");
 
@@ -152,8 +157,21 @@ function loadTownReference(path, knownCounties) {
 const countyRef = loadCountyReference(COUNTY_REF);
 print("county reference " + COUNTY_REF + ": " + countyRef.rows + " counties");
 
-const townRef = loadTownReference(TOWN_REF, countyRef.known);
-print("town reference " + TOWN_REF + ": " + townRef.rows + " municipalities (" + townRef.notACounty + " skipped as non-county)");
+const townRef = { ref: {}, rows: 0, notACounty: 0, used: [] };
+TOWN_REFS.forEach(function (townPath) {
+	if (!fs.existsSync(townPath)) {
+		print("town reference missing, skipped: " + townPath);
+		return;
+	}
+	const part = loadTownReference(townPath, countyRef.known);
+	Object.keys(part.ref).forEach(function (key) {
+		remember(townRef.ref, key, part.ref[key]);
+	});
+	townRef.rows += part.rows;
+	townRef.notACounty += part.notACounty;
+	townRef.used.push(townPath);
+});
+print("town references " + JSON.stringify(townRef.used) + ": " + townRef.rows + " municipalities (" + townRef.notACounty + " skipped as non-county)");
 
 const eavs = db.getCollection("EAVS");
 print("collection EAVS documents: " + eavs.countDocuments({}));
