@@ -16,10 +16,8 @@ import {
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import usStates from "../../data/us-states.json";
-import L from "leaflet";
 
 import EquipmentByStateTable from "./EquipmentByStateTable";
-import EquipmentAgeChoropleth from "./EquipmentAgeChoropleth";
 import EquipmentSummaryTable from "./EquipmentSummaryTable";
 import EquipmentByStateModal from "./EquipmentByStateModal";
 import CompareModal from "./CompareModal";
@@ -42,7 +40,6 @@ const ResetButton = styled(Button)(({ theme }) => ({
 
 export default function SplashPage() {
 	const navigate = useNavigate();
-	const [mapMode, setMapMode] = useState("default"); // "default" | "age"
 	const [isEquipmentTable, setIsEquipmentTable] = useState(false); // false = nothing, true = equipment table
 	const [isSummary, setSummary] = useState(false); // false = nothing, true = equipment summary table
 	const [selectedEquipTableState, setSelectedEquipTableState] = useState(null);
@@ -189,24 +186,6 @@ export default function SplashPage() {
 						{isSummary ? "Hide Summary" : "View 2024 US Equipment Summary"}
 					</Button>
 
-					{/* Dropdown for map mode */}
-					<FormControl size="small" sx={{ mr: 2, minWidth: 200 }}>
-						<InputLabel sx={{ color: "#fff" }}>Map Mode</InputLabel>
-						<Select
-							value={mapMode}
-							label="Map Mode"
-							onChange={(e) => setMapMode(e.target.value)}
-							sx={{
-								color: "#fff",
-								"& .MuiOutlinedInput-notchedOutline": { borderColor: "white" },
-								"&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "white" },
-								"& .MuiSvgIcon-root": { color: "white" },
-							}}>
-							<MenuItem value="default">Default Map</MenuItem>
-							<MenuItem value="age">Average Age of Voting Equipment</MenuItem>
-						</Select>
-					</FormControl>
-
 					{/* Dropdown for Compare tables */}
 					<FormControl size="small" sx={{ mr: 2, minWidth: 200 }}>
 						<InputLabel sx={{ color: "#fff" }}>COMPARE:</InputLabel>
@@ -278,7 +257,7 @@ export default function SplashPage() {
 											}}>
 											<EquipmentByStateTable
 												rowsData={equipmentByStateRows}
-												onSelectState={(name) => setSelectedEquipTableState(name)}
+												onSelectState={(row) => setSelectedEquipTableState(row)}
 											/>
 										</Box>
 									);
@@ -292,7 +271,7 @@ export default function SplashPage() {
 												display: "flex",
 												flexDirection: "column",
 											}}>
-											<EquipmentSummaryTable />
+											<EquipmentSummaryTable rowsData={equipmentByStateRows} />
 										</Box>
 									);
 
@@ -308,24 +287,18 @@ export default function SplashPage() {
 					)}
 				</Box>
 
-				{/* Map (default or equipment age choropleth */}
+				{/* Map */}
 				<Box sx={{ flex: 1, height: "100%" }}>
-					{mapMode === "default" ? (
-						<MapContainer center={[37.8, -96]} zoom={5} style={{ height: "100%", width: "100%" }}>
-							<TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+					<MapContainer center={[37.8, -96]} zoom={5} style={{ height: "100%", width: "100%" }}>
+						<TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
-							<GeoJSON data={usStates} style={defaultStyle} onEachFeature={onEachState} />
-
-							{/* Legend appears only in age mode */}
-						</MapContainer>
-					) : (
-						<EquipmentAgeChoropleth />
-					)}
+						<GeoJSON data={usStates} style={defaultStyle} onEachFeature={onEachState} />
+					</MapContainer>
 				</Box>
 
 				<EquipmentByStateModal
 					open={!!selectedEquipTableState}
-					stateName={selectedEquipTableState}
+					stateRow={selectedEquipTableState}
 					onClose={() => setSelectedEquipTableState(null)}
 				/>
 

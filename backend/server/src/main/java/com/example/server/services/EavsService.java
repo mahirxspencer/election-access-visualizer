@@ -383,10 +383,10 @@ public class EavsService {
             abbr.putIfAbsent(stateFips, row.getState_abbr());
 
             Eavs.Other o = row.getOther();
-            double dreNo = formatNull(o.dre_no_vvpat_total);
-            double dreWith = formatNull(o.dre_with_vvpat_total);
-            double bmd = formatNull(o.bmd_total);
-            double scanner = formatNull(o.scanner_total);
+            double dreNo = formatNull(o == null ? null : o.dre_no_vvpat_total);
+            double dreWith = formatNull(o == null ? null : o.dre_with_vvpat_total);
+            double bmd = formatNull(o == null ? null : o.bmd_total);
+            double scanner = formatNull(o == null ? null : o.scanner_total);
 
             double[] acc = sums.computeIfAbsent(stateFips, k -> new double[4]);
             acc[0] += dreNo;

@@ -38,11 +38,11 @@ export async function getRegisteredVotersByCounty({ countyName, party, page, siz
 	params.set("page", String(page));
 	params.set("size", String(size));
 
-	const url = `/api/voters/registered/${encodeURIComponent(countyName)}?${params.toString()}`;
-
-	const res = await fetch(url);
-	if (!res.ok) throw new Error(`Failed to fetch voters: ${res.status}`);
-	return res.json();
+	// Use the shared client so VITE_API_BASE_URL is honoured.
+	const { data } = await api.get(
+		`/voters/registered/${encodeURIComponent(countyName)}?${params.toString()}`
+	);
+	return data;
 }
 
 // get GUI-18 voter registration bubbles for Oklahoma

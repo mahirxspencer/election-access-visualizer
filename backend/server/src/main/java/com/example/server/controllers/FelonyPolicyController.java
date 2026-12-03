@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/felonyPolicies")
-@CrossOrigin(origins = "*")
 public class FelonyPolicyController {
 
     private final FelonyPolicyService felonyPolicyService;

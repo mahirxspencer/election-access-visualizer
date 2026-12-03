@@ -33,6 +33,31 @@ MONGODB_URI=mongodb://localhost:27017/electiondb
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
 
+### Expected data layout
+
+The API does not create or seed data; it reads these collections from the database named in
+`MONGODB_URI` (default `electiondb`):
+
+| Collection | Model | Used by |
+| --- | --- | --- |
+| `eavs` | `Eavs` | every `/api/eavs/**` endpoint |
+| `voters` | `Voter` | every `/api/voters/**` endpoint |
+| `felony_policy` | `FelonyPolicy` | `/api/felonyPolicies/**` |
+| `cdcvap` | `CDcvap` | CVAP lookups behind `/api/eavs/cvapPct/**` and the opt-in/opt-out comparison |
+| `VoteResult` | `PoliticalPartyVotes` | `/api/stateVotes/**` |
+
+Data expectations that the code relies on:
+
+- `state_fips` must be stored as a two-character zero-padded **string** (`"08"`, `"10"`, `"45"`), not a number.
+  The models map it to `String` and the services compare literal FIPS values, so numeric or unpadded
+  values (`8`) do not match any endpoint.
+- `year` must be numeric (`2024`); every EAVS endpoint filters on it.
+- Only Delaware (`"10"`), South Carolina (`"45"`), Oklahoma (`"40"`) and Colorado (`"08"`) carry detailed
+  rows. Other states legitimately return empty payloads.
+
+If the API returns empty results while the collections exist, check these three items first: database
+name, collection names, and `state_fips` format.
+
 ## Frontend
 
 ```bash

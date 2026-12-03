@@ -1,5 +1,7 @@
 // EquipmentTable.jsx
+import { useState } from "react";
 import {
+	Box,
 	Table,
 	TableBody,
 	TableCell,
@@ -10,73 +12,70 @@ import {
 	Paper,
 	Typography,
 } from "@mui/material";
-import { useState } from "react";
-import MOCK_EQUIPMENT_DATA from "./EquipmentSummaryData";
 
-// mock rows; later, load from backend
-const ROWS = MOCK_EQUIPMENT_DATA;
-const COLS = [
-	{ key: "makeModel", label: "Make & Model" },
-	{ key: "quantity", label: "Quantity", align: "right" },
-	{ key: "equipmentType", label: "Equipment Type" },
-	{ key: "age", label: "Age (Years)", align: "right" },
-	{ key: "os", label: "Operating System" },
-	{ key: "certification", label: "Certification" },
-	{ key: "scanRate", label: "Scan Rate", align: "right" },
-	{ key: "errorRate", label: "Error Rate", align: "right" },
-	{ key: "reliability", label: "Reliability", align: "right" },
+const AVAILABILITY_COLS = [
+	{ key: "dreNoVvpat", label: "DRE no VVPAT" },
+	{ key: "dreWithVvpat", label: "DRE with VVPAT" },
+	{ key: "bmd", label: "Ballot Marking Device" },
+	{ key: "scanner", label: "Scanner" },
 ];
 
-export default function EquipmentTable() {
+// Rows come from /api/eavs/equipment/{stateFips}/{year}.
+export default function EquipmentTable({ rowsData = [] }) {
 	const [page, setPage] = useState(0);
-	const [rpp, setRpp] = useState(5);
+	const [rpp, setRpp] = useState(10);
 
 	return (
 		<Paper sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
 			<Typography variant="subtitle1" sx={{ p: 2, pb: 0 }}>
-				Voting Equipment Summary
+				Voting Equipment by Jurisdiction (2024)
+			</Typography>
+			<Typography variant="caption" sx={{ px: 2, color: "text.secondary" }}>
+				Equipment availability reported per jurisdiction in the EAVS dataset.
 			</Typography>
 
 			<TableContainer sx={{ flex: 1, overflow: "auto" }}>
 				<Table size="small" stickyHeader>
 					<TableHead>
 						<TableRow>
-							{COLS.map((c) => (
-								<TableCell key={c.key} align={c.align || "left"}>
+							<TableCell>Jurisdiction</TableCell>
+							<TableCell>County FIPS</TableCell>
+							{AVAILABILITY_COLS.map((c) => (
+								<TableCell key={c.key} align="center">
 									{c.label}
 								</TableCell>
 							))}
 						</TableRow>
 					</TableHead>
 					<TableBody>
-						{ROWS.slice(page * rpp, page * rpp + rpp).map((row, i) => (
-							<TableRow key={i}>
-								{/* Make & Model (red if discontinued) */}
-								<TableCell
-									sx={{
-										color: row.discontinued ? "error.main" : "inherit",
-										fontWeight: 500,
-									}}>
-									{row.manufacturer} {row.model}
+						{rowsData.length === 0 ? (
+							<TableRow>
+								<TableCell colSpan={2 + AVAILABILITY_COLS.length}>
+									<Box sx={{ py: 3, textAlign: "center", color: "text.secondary" }}>
+										<Typography variant="body2">No equipment data for this state.</Typography>
+									</Box>
 								</TableCell>
-
-								<TableCell align="right">{row.quantity}</TableCell>
-								<TableCell>{row.equipmentType}</TableCell>
-								<TableCell align="right">{row.age}</TableCell>
-								<TableCell>{row.os || "—"}</TableCell>
-								<TableCell>{row.certification}</TableCell>
-								<TableCell align="right">{row.scanRate || "—"}</TableCell>
-								<TableCell align="right">{row.errorRate}</TableCell>
-								<TableCell align="right">{row.reliability}</TableCell>
 							</TableRow>
-						))}
+						) : (
+							rowsData.slice(page * rpp, page * rpp + rpp).map((row, i) => (
+								<TableRow key={`${row.county_fips ?? "unit"}-${i}`}>
+									<TableCell>{row.juris_name || "—"}</TableCell>
+									<TableCell>{row.county_fips || "—"}</TableCell>
+									{AVAILABILITY_COLS.map((c) => (
+										<TableCell key={c.key} align="center">
+											{row[c.key] ? "Yes" : "No"}
+										</TableCell>
+									))}
+								</TableRow>
+							))
+						)}
 					</TableBody>
 				</Table>
 			</TableContainer>
 
 			<TablePagination
 				component="div"
-				count={ROWS.length}
+				count={rowsData.length}
 				page={page}
 				onPageChange={(_, p) => setPage(p)}
 				rowsPerPage={rpp}
@@ -84,7 +83,7 @@ export default function EquipmentTable() {
 					setRpp(parseInt(e.target.value, 10));
 					setPage(0);
 				}}
-				rowsPerPageOptions={[5, 10]}
+				rowsPerPageOptions={[10, 25, 50]}
 			/>
 		</Paper>
 	);

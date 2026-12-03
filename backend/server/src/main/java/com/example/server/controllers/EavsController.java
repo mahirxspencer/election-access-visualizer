@@ -60,6 +60,7 @@ public class EavsController {
             @PathVariable String stateFips,
             @PathVariable Integer year
     ){
+        requireNumericFips(stateFips);
         return eavsService.getActiveVotersViewForState(stateFips, year);
     }
 
@@ -106,6 +107,16 @@ public class EavsController {
             @PathVariable Integer year
     ) {
         return eavsService.getEquipmentQualityVsRejectedBallots(stateFips, year);
+    }
+
+    // The active-voters summary parses state_fips as an Integer; reject non-numeric input up front
+    // instead of letting NumberFormatException surface as a 500.
+    private static void requireNumericFips(String stateFips) {
+        try {
+            Integer.parseInt(stateFips.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("stateFips must be numeric");
+        }
     }
 
 }

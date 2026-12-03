@@ -14,6 +14,9 @@ public class VoterService {
 
     private final VoterRepository voterRepository;
 
+    // Keeps a single page request from pulling an unbounded number of documents and names.
+    private static final int MAX_PAGE_SIZE = 200;
+
     public VoterService(VoterRepository voterRepository) {
         this.voterRepository = voterRepository;
     }
@@ -53,6 +56,13 @@ public class VoterService {
     }
 
     public PagedVoterNamesDTO getRegisteredVoters(String county, String party, int page, int size) {
+
+        if (page < 0) {
+            throw new IllegalArgumentException("page must be zero or greater");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
+        }
 
         // enforce spec: party filter only allows Dem/Rep
         String normalizedParty = (party == null || party.isBlank()) ? null : party.trim();

@@ -21,15 +21,30 @@ export default function EquipmentByStateTable({ onSelectState, rowsData = [] }) 
 	const [page, setPage] = useState(0);
 	const [rowsPerPage, setRowsPerPage] = useState(5);
 
+	// state_fips arrives either numeric ("8") or zero-padded ("08"); GeoJSON ids are always
+	// zero-padded, and comparing FIPS as strings ("8" <= "56" is false) dropped every
+	// single-digit state. Normalise first, then range-check numerically.
+	const normalizeFips = (value) => String(value ?? "").trim().padStart(2, "0");
+
 	const rows = Array.isArray(rowsData)
 		? rowsData
-				.filter((r) => r.state_fips && r.state_fips !== "11" && r.state_fips <= "56") // exclude DC and invalid
+				.map((r) => ({ ...r, fips: normalizeFips(r.state_fips) }))
+				.filter((r) => {
+					const numericFips = Number(r.fips);
+					return (
+						Number.isInteger(numericFips) &&
+						numericFips >= 1 &&
+						numericFips <= 56 &&
+						r.fips !== "11" && // exclude DC
+						STATE_NAME_BY_FIPS.has(r.fips)
+					);
+				})
 				.map((r) => ({
-					state: STATE_NAME_BY_FIPS.get(r.state_fips),
-					"DRE no VVPAT": Number(r.dre_no_vvpat_total),
-					"DRE with VVPAT": Number(r.dre_with_vvpat_total),
-					"Ballot Marking Device": Number(r.bmd_total),
-					Scanner: Number(r.scanner_total),
+					state: STATE_NAME_BY_FIPS.get(r.fips),
+					"DRE no VVPAT": Number(r.dre_no_vvpat_total) || 0,
+					"DRE with VVPAT": Number(r.dre_with_vvpat_total) || 0,
+					"Ballot Marking Device": Number(r.bmd_total) || 0,
+					Scanner: Number(r.scanner_total) || 0,
 				}))
 		: [];
 
@@ -65,7 +80,7 @@ export default function EquipmentByStateTable({ onSelectState, rowsData = [] }) 
 							{rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row, i) => (
 								<TableRow key={i}>
 									<TableCell
-										onClick={() => onSelectState(row.state)}
+										onClick={() => onSelectState(row)}
 										sx={{
 											cursor: "pointer",
 											color: "#2196f3",

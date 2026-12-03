@@ -32,7 +32,7 @@ export default function VoterRegistrationTable({ rowsData = [] }) {
 							<TableCell align="right">Republican</TableCell>
 							<TableCell align="right">Independent</TableCell>
 							<TableCell align="right">Other</TableCell>
-							<TableCell align="right">Completeness Score</TableCell>
+							<TableCell align="right">% of State Total</TableCell>
 						</TableRow>
 					</TableHead>
 
@@ -45,7 +45,11 @@ export default function VoterRegistrationTable({ rowsData = [] }) {
 								<TableCell align="right">{r.republican.toLocaleString()}</TableCell>
 								<TableCell align="right">{r.independent.toLocaleString()}</TableCell>
 								<TableCell align="right">{r.other.toLocaleString()}</TableCell>
-								<TableCell align="right">100%</TableCell>
+								<TableCell align="right">
+									{Number.isFinite(Number(r.percent_registered))
+										? `${Number(r.percent_registered).toFixed(2)}%`
+										: "—"}
+								</TableCell>
 							</TableRow>
 						))}
 					</TableBody>

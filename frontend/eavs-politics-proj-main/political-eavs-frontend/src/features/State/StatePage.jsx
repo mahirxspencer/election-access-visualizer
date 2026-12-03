@@ -17,9 +17,7 @@ import {
 	Tab,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";
 
 import usStates from "../../data/us-states.json";
 import countyBoundaries from "../../data/county-boundaries.json";
@@ -39,7 +37,6 @@ import { getCvapScoreForState } from "../../api/cvap";
 import { getEquipmentQualityVsRejects, getVotingEquipmentByCounty } from "../../api/equipment";
 import EquipmentQualityBubbleModal from "./EquipmentQualityBubbleModal";
 import RegisteredVotersModal from "./RegisteredVotersModal";
-//import { getStateVotingEquipTable } from "../../api/equipment";
 
 const DETAILED_STATES = ["CO", "DE", "SC", "OK"];
 const POLITICAL_PARTY_DETAILED = ["DE", "SC"];
@@ -60,18 +57,6 @@ const ResetButton = styled(Button)(({ theme }) => ({
 	},
 }));
 
-// Fit map to state
-function FitBounds({ feature }) {
-	const map = useMap();
-	useEffect(() => {
-		if (feature) {
-			const layer = L.geoJSON(feature);
-			map.fitBounds(layer.getBounds());
-		}
-	}, [map, feature]);
-	return null;
-}
-
 export default function StatePage() {
 	const { id } = useParams(); // e.g., "08" for CO
 	const navigate = useNavigate();
@@ -90,9 +75,6 @@ export default function StatePage() {
 	const [categorySummary, setCategorySummary] = useState(null); // GUI-3 data for chart
 	const [categoryRegions, setCategoryRegions] = useState([]); // GUI-4 data for table
 	const [categoryTotal, setCategoryTotal] = useState(null); // GUI-5 total for choropleth
-
-	// Data states for state voting equipment table
-	// const [equipTableData, setEquipTableData] = useState([]); // GUI-6 data for equipment table
 
 	// GUI-17 voter registration (OK only)
 	const [voterRegData, setVoterRegData] = useState([]);
@@ -113,8 +95,6 @@ export default function StatePage() {
 	// GUI-19 registered voters by county
 	const [selectedCounty, setSelectedCounty] = useState(null); // string | null
 	const [showRegisteredVoters, setShowRegisteredVoters] = useState(false);
-
-	const qualityMeasure = 84.28;
 
 	// Helper for GUI-25 bubble chart
 	const handleShowEquipBubble = async () => {
@@ -150,20 +130,6 @@ export default function StatePage() {
 
 		fetchCvap();
 	}, [id, isPoliticalPartyDetailed]);
-
-	// fetch voting equipment table data on mount
-	// useEffect(() => {
-	// 	const fetchEquipTable = async () => {
-	// 		try {
-	// 			const data = await getStateVotingEquipTable(id);
-	// 			setEquipTableData(data || []);
-	// 		} catch (err) {
-	// 			console.error("Failed to load equipment table:", err);
-	// 		}
-	// 	};
-
-	// 	fetchEquipTable();
-	// }, [id]);
 
 	// fetch categorical data based on drop-down selection (GUI 3-5/7-9)
 	useEffect(() => {
@@ -208,9 +174,9 @@ export default function StatePage() {
 		fetchCategoryData();
 	}, [id, category]);
 
-	// fetch equipment by county data for mapping on 4 detailed states only (GUI-10)
+	// fetch equipment by county data for the detailed states (GUI-6 table and GUI-10 overlay)
 	useEffect(() => {
-		if (!isDetailed || equipOverlay === "none") {
+		if (!isDetailed || (equipOverlay === "none" && tab !== "equipment")) {
 			setEquipmentByCounty([]);
 			return;
 		}
@@ -226,7 +192,7 @@ export default function StatePage() {
 		};
 
 		fetchEquipment();
-	}, [id, isDetailed, equipOverlay]);
+	}, [id, isDetailed, equipOverlay, tab]);
 
 	// fetch voter registration data for OK only (GUI-17)
 	useEffect(() => {
@@ -372,19 +338,14 @@ export default function StatePage() {
 
 				{/* Right column */}
 				<Box sx={{ flex: 1, p: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-					<Paper sx={{ p: 2, mb: 1, display: "flex", flexDirection: "row", justifyContent: "space-around" }}>
-						<Typography variant="body2">
-							EAVS Quality Measure:{" "}
-							<strong>{qualityMeasure !== null ? `${qualityMeasure}%` : "—"}</strong>
-						</Typography>
-
-						{/* GUI-2 CVAP % (political party detailed only) */}
-						{isPoliticalPartyDetailed && (
+					{/* GUI-2 CVAP % (political party detailed only) */}
+					{isPoliticalPartyDetailed && (
+						<Paper sx={{ p: 2, mb: 1, display: "flex", flexDirection: "row", justifyContent: "space-around" }}>
 							<Typography variant="body2">
 								% CVAP Eligible to Vote: <strong>{cvapPct !== null ? `${cvapPct}%` : "—"}</strong>
 							</Typography>
-						)}
-					</Paper>
+						</Paper>
+					)}
 					{/* Tabs for right column (avoid crowding) */}
 					<Paper sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
 						<Box sx={{ borderBottom: 1, borderColor: "divider" }}>
@@ -458,7 +419,7 @@ export default function StatePage() {
 								overflow: "hidden",
 								p: 1,
 							}}>
-							<EquipmentTable /** rowsData={equipTableData} **/ />
+							<EquipmentTable rowsData={equipmentByCounty} />
 						</Box>
 
 						{/* GUI-17 Voter Registration Table Tab */}
