@@ -77,6 +77,17 @@ export default function EquipmentByStateTable({ onSelectState, rowsData = [] }) 
 							</TableRow>
 						</TableHead>
 						<TableBody>
+							{rows.length === 0 && (
+								<TableRow>
+									<TableCell colSpan={1 + equipmentCategories.length}>
+										<Box sx={{ py: 3, textAlign: "center", color: "text.secondary" }}>
+											<Typography variant="body2">
+												No equipment data reported for 2024.
+											</Typography>
+										</Box>
+									</TableCell>
+								</TableRow>
+							)}
 							{rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row, i) => (
 								<TableRow key={i}>
 									<TableCell
