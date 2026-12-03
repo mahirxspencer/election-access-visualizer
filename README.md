@@ -98,10 +98,9 @@ and `scripts/build-county-boundaries.js` regenerates it from the Census-derived 
 the Plotly datasets. It is imported dynamically in `StatePage.jsx`, so its 2.4 MB arrives only on a state
 page that draws counties instead of in the main bundle.
 
-Drawing them is still gated in code: `StatePage.jsx` keeps `FIPS_TO_ABBR = { "08": "CO", 10: "DE", 45:
-"SC", 40: "OK" }` and only marks those four as detailed, so the county choropleth and equipment overlay
-stay unavailable for the other states even though their rows and geometry exist. Widening that map is
-the change needed to use the national layer.
+`StatePage.jsx` maps every EAVS FIPS code to its state abbreviation, so the county choropleth, county
+table and equipment overlay are available for all 56 jurisdictions. The CVAP comparison stays limited to
+`POLITICAL_PARTY_DETAILED = ["DE", "SC"]`, because those are the only two states with CVAP rows.
 
 Data expectations that the code relies on:
 
@@ -113,8 +112,7 @@ Data expectations that the code relies on:
 - `year` must be numeric (`2024`); every EAVS endpoint filters on it.
 - EAVS covers all 56 jurisdictions and 49 of them carry more than one county (California has 58 rows,
   Texas 254). Alaska, DC, Puerto Rico, Guam, the US Virgin Islands, American Samoa and the Northern
-  Mariana Islands carry a single state-level row. That is what the endpoints return; the county-level
-  screens are a narrower subset, as noted above.
+  Mariana Islands carry a single state-level row.
 - The CVAP and vote collections are much narrower than EAVS: `countyCVAP`, `cdCVAP` and both `Dem-rep ...`
   collections hold Delaware and South Carolina only, so the CVAP comparison and opt-in/opt-out views are
   empty for other states until that data is added.
