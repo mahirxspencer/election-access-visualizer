@@ -9,6 +9,21 @@ jobs:
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
+    # The context test boots the application, which builds a Mongo client against
+    # localhost:27017. Without a server there the test depends on how fast the driver
+    # gives up, which made this job flaky; the suite needs a live MongoDB to be honest.
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping: 1})'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MONGODB_URI: mongodb://localhost:27017/416project
     steps:
       - uses: actions/checkout@v4
 
