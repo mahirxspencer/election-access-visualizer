@@ -72,12 +72,27 @@ mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eav
 APPLY=true mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-state-fips.js
 ```
 
-`county_fips` is not repaired by that script. The current dataset was restored from a `mongodump`
-archive, so it carries real five-digit GEOIDs (`"45001"`), but that extract was built by matching
-jurisdiction names nationwide and 3,132 of the 6,461 rows name a same-titled county in another state
-(`ANDERSON COUNTY` in SC is stored as `48001`, which is Anderson County, Texas). Treat any row whose
-first two digits differ from `state_fips` as untrustworthy. `src/data/county-boundaries.json` covers
-only CO/DE/OK/SC, so remapping the rest needs an external county FIPS table.
+`county_fips` is not repaired by that script. The dataset was restored from a `mongodump` archive, so
+it carries real five-digit GEOIDs (`"45001"`), but that extract resolved county codes against the
+national county list without regard to state: 3,132 of the 6,461 rows named a same-titled county
+elsewhere (`ANDERSON COUNTY` in SC was `48001`, Anderson County, Texas).
+`scripts/repair-eavs-county-fips.js` rewrites every row whose county code does not start with its own
+`state_fips`, using the county named in the jurisdiction when it states one (`CITY OF ALMA - BUFFALO
+COUNTY`) and the Census county-subdivision gazetteer when the unit is a town or city (`FRANKLIN` is
+Franklin town, in Hancock County, not Franklin County). It refuses to guess, so multi-county cities
+and Connecticut towns are left alone:
+
+```bash
+# one-off references, then dry run / apply (download commands in the script header)
+mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-county-fips.js
+APPLY=true mongosh "mongodb://localhost:27017/416project" --quiet --file scripts/repair-eavs-county-fips.js
+```
+
+98 rows keep a foreign code after that run: 56 Wisconsin cities that genuinely span two counties
+(Abbotsford, Appleton, Marshfield), 41 Connecticut towns (Connecticut retired its counties in 2022, so
+the gazetteer now reports planning regions there), and Lincoln, Maine, where a town and a plantation
+share the name. The script is idempotent: a second run finds nothing left to change. Treat any
+remaining row whose first two digits differ from `state_fips` as untrustworthy.
 
 Data expectations that the code relies on:
 
