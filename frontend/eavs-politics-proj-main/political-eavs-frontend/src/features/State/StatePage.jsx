@@ -44,6 +44,10 @@ import { markLoadError } from "../common/loadErrors";
 // The CVAP comparison stays limited to the two states that actually carry CVAP rows, because
 // drawing an empty comparison would be misleading.
 const POLITICAL_PARTY_DETAILED = ["DE", "SC"];
+
+// Alaska and Puerto Rico are published as one statewide row rather than county rows, so their
+// county geometry is never drawn and is not worth downloading: the pane explains it instead.
+const STATEWIDE_ONLY_STATES = ["02", "72"];
 const TAB_LABELS = {
 	provisional: "Provisional Data",
 	active: "Active Voters",
@@ -77,7 +81,7 @@ export default function StatePage() {
 	// rather than drawing a lone state outline with no explanation.
 	const countyFailed = countyData.stateId === id && countyData.failed;
 	useEffect(() => {
-		if (!stateFeature) return undefined;
+		if (!stateFeature || STATEWIDE_ONLY_STATES.includes(id)) return undefined;
 		let active = true;
 		fetch(`${import.meta.env.BASE_URL}county/${id}.json`)
 			.then((response) => {
