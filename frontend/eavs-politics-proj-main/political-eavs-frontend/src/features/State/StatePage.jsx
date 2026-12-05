@@ -22,6 +22,7 @@ import "leaflet/dist/leaflet.css";
 import usStates from "../../data/us-states.json";
 import { FIPS_TO_ABBR } from "../../data/stateFips";
 import StateMap from "./StateMap";
+import { isStatewideOnly, rowsForState } from "./stateRows";
 import CategoryBarChart from "./CategoryBarChart";
 import CategoryTable from "./CategoryTable";
 import EquipmentTable from "./EquipmentTable";
@@ -68,10 +69,13 @@ export default function StatePage() {
 
 	// The county geometry is split per state, so a state page fetches only the counties it draws
 	// instead of the 2.5 MB national layer, and only for jurisdictions that have a map at all.
-	const [countyFeatures, setCountyFeatures] = useState([]);
+	// The geometry belongs to the state it was fetched for: while the next state loads, the previous
+	// state's counties must not be drawn under the new one, and a failure must not follow the reader.
+	const [countyData, setCountyData] = useState({ stateId: null, features: [], failed: false });
+	const countyFeatures = countyData.stateId === id ? countyData.features : [];
 	// A failed download leaves the counties undrawable, which the map pane says in place of the map
 	// rather than drawing a lone state outline with no explanation.
-	const [countyFailed, setCountyFailed] = useState(false);
+	const countyFailed = countyData.stateId === id && countyData.failed;
 	useEffect(() => {
 		if (!stateFeature) return undefined;
 		let active = true;
@@ -82,14 +86,12 @@ export default function StatePage() {
 			})
 			.then((collection) => {
 				if (!active) return;
-				setCountyFeatures(collection.features ?? []);
-				setCountyFailed(false);
+				setCountyData({ stateId: id, features: collection.features ?? [], failed: false });
 			})
 			.catch((err) => {
 				console.error("Failed to load county boundaries:", err);
 				if (!active) return;
-				setCountyFeatures([]);
-				setCountyFailed(true);
+				setCountyData({ stateId: id, features: [], failed: true });
 			});
 		return () => {
 			active = false;
@@ -110,7 +112,6 @@ export default function StatePage() {
 	// Errors belong to the state that produced them, so they are dropped when the state changes.
 	useEffect(() => {
 		setLoadErrors({});
-		setCountyFailed(false);
 	}, [id]);
 
 	// Data states for barchart / table / choropleth
@@ -292,9 +293,11 @@ export default function StatePage() {
 	// Alaska, Puerto Rico and the territories are published as one statewide row whose GEOID ends
 	// in "000" instead of county rows. Drawing that on a county map fills every county with zero,
 	// which asserts a number the data does not contain.
-	const choroplethRows = mapChoroplethData ?? [];
-	const rowsAreStatewideOnly =
-		choroplethRows.length > 0 && choroplethRows.every((row) => String(row.county_fips ?? "").endsWith("000"));
+	// Only rows that belong to this state may decide anything, or fill anything: after a state change
+	// the previous state's rows are still in memory for a render.
+	const choroplethRows = rowsForState(mapChoroplethData, id);
+	const rowsAreStatewideOnly = isStatewideOnly(choroplethRows);
+	const hasCountyRows = choroplethRows.length > 0;
 
 	return (
 		<Box sx={{ height: "100vh", width: "100vw", display: "flex", flexDirection: "column" }}>
@@ -382,6 +385,7 @@ export default function StatePage() {
 								equipmentByCounty={equipmentByCounty}
 								choroplethTotal={mapChoroplethData}
 								countyFeatures={countyFeatures}
+								hasCountyRows={hasCountyRows}
 								showBubbles={showBubbles}
 								voterBubbleData={voterBubbleData}
 								onCountyClick={(countyName) => {
