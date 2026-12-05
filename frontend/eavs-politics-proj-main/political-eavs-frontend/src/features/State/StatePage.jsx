@@ -297,7 +297,6 @@ export default function StatePage() {
 	// the previous state's rows are still in memory for a render.
 	const choroplethRows = rowsForState(mapChoroplethData, id);
 	const rowsAreStatewideOnly = isStatewideOnly(choroplethRows);
-	const hasCountyRows = choroplethRows.length > 0;
 
 	return (
 		<Box sx={{ height: "100vh", width: "100vw", display: "flex", flexDirection: "column" }}>
@@ -385,7 +384,6 @@ export default function StatePage() {
 								equipmentByCounty={equipmentByCounty}
 								choroplethTotal={mapChoroplethData}
 								countyFeatures={countyFeatures}
-								hasCountyRows={hasCountyRows}
 								showBubbles={showBubbles}
 								voterBubbleData={voterBubbleData}
 								onCountyClick={(countyName) => {

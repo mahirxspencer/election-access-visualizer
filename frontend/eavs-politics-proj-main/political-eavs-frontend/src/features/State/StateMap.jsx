@@ -60,7 +60,6 @@ export default function StateMap({
 	equipmentMode, // "none" | "type"
 	equipmentByCounty, // GUI-10 data (array of county equipment objects)
 	countyFeatures, // this state's county geojson Feature[]
-	hasCountyRows, // boolean, whether this state's own rows have loaded
 	showBubbles, // boolean, whether to show voter bubbles (OK only for now)
 	choroplethTotal, // same as GUI-4 data.counties (array of county objects) | voter reg
 	onCountyClick, // (countyName: string) => void
@@ -253,29 +252,26 @@ export default function StateMap({
 
 	// GUI-5 choropleth style – monochrome orange bins
 	const choroplethStyle = (feature) => {
-		// Until this state's rows arrive, leave the counties unfilled: the lowest bin would assert a
-		// zero the data has not supplied yet.
-		if (!hasCountyRows) return { color: "#111", weight: 0.6, fillOpacity: 0 };
+		// A county with no value is left unfilled rather than coloured as the lowest bin, which would
+		// assert a zero the data has not supplied: before this state's rows arrive, or while a row for
+		// one county is missing, the map says nothing instead of "near zero".
+		const unfilled = { color: "#111", weight: 0.6, fillOpacity: 0 };
 
 		const geoid = feature.properties.GEOID;
-		let value = 0;
+		let value;
 		if (dataCategory === "provisional") {
 			value = provTotalByCounty.get(geoid);
-			if (value == null) value = 0; // lowest bin if missing/bad county
 		} else if (dataCategory === "active") {
 			value = activePctByCounty.get(geoid);
-			if (value == null) value = 0;
 		} else if (dataCategory === "mail_rejects") {
 			value = mailRejectsPctByCounty.get(geoid);
-			if (value == null) value = 0;
 		} else if (dataCategory === "deletions") {
 			value = pollbookDeletionsPctByCounty.get(geoid);
-			if (value == null) value = 0;
 		} else if (dataCategory === "voter_reg") {
 			const countyName = feature.properties.NAME || feature.properties.NAMELSAD;
 
 			value = voterRegPctByCounty.get(countyName?.toUpperCase());
-			if (value == null) value = 0;
+			if (value == null) return unfilled;
 
 			const bins = [1, 2, 3, 4, 5, 100];
 			const colors = ["#fff5e6", "#ffd9b3", "#ffbf80", "#ff9933", "#cc7a00", "#994d00"];
@@ -290,6 +286,8 @@ export default function StateMap({
 				fillOpacity: 0.85,
 			};
 		}
+
+		if (value == null) return unfilled;
 
 		// Binning
 		const bins = dataCategory === "provisional" ? [100, 250, 400, 600, 800, 1000] : [20, 40, 60, 80, 100];

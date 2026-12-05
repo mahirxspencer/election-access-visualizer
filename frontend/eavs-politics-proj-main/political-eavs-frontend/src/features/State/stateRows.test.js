@@ -12,6 +12,12 @@ test("keeps only the rows whose county GEOID belongs to the state", () => {
 	assert.deepEqual(rowsForState(null, "40"), []);
 });
 
+test("does not claim rows that carry no county GEOID", () => {
+	// The Voter Registration rows are keyed by county name, so they must never decide which state
+	// owns the map: doing that once blanked that tab's choropleth.
+	assert.deepEqual(rowsForState([{ county: "Adair", percent_registered: 55 }], "40"), []);
+});
+
 test("treats a single statewide row as statewide-only and county rows as not", () => {
 	assert.equal(isStatewideOnly([{ county_fips: "02000" }]), true);
 	assert.equal(isStatewideOnly([{ county_fips: "72000" }]), true);
