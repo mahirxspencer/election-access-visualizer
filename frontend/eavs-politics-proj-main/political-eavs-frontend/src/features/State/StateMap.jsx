@@ -56,7 +56,6 @@ function EquipmentLegend({ mode }) {
 export default function StateMap({
 	stateFeature, // GeoJSON feature for the selected state
 	stateFips, // e.g. "08"
-	isDetailed, // boolean
 	dataCategory, // "provisional" | "active" | "deletions" | "mail_rejects" | "voter_reg"
 	equipmentMode, // "none" | "type"
 	equipmentByCounty, // GUI-10 data (array of county equipment objects)
@@ -68,9 +67,9 @@ export default function StateMap({
 }) {
 	// filter counties for this state only once
 	const counties = useMemo(() => {
-		if (!isDetailed || !stateFips) return [];
+		if (!stateFips) return [];
 		return countyFeatures.filter((f) => f.properties.STATEFP === stateFips);
-	}, [isDetailed, stateFips, countyFeatures]);
+	}, [stateFips, countyFeatures]);
 
 	const asFeatureCollection = useMemo(
 		() => ({
@@ -207,9 +206,9 @@ export default function StateMap({
 			fillColor: "#4caf50",
 			weight: 2,
 			color: "black",
-			fillOpacity: isDetailed ? 0.3 : 0.5,
+			fillOpacity: 0.3,
 		}),
-		[isDetailed]
+		[]
 	);
 
 	// equipment overlay style
@@ -253,10 +252,6 @@ export default function StateMap({
 
 	// GUI-5 choropleth style – monochrome orange bins
 	const choroplethStyle = (feature) => {
-		if (!isDetailed) {
-			return { fillOpacity: 0 };
-		}
-
 		const geoid = feature.properties.GEOID;
 		let value = 0;
 		if (dataCategory === "provisional") {
@@ -324,7 +319,7 @@ export default function StateMap({
 					<GeoJSON data={stateFeature} style={baseStyle} />
 
 					{/* UC-10 Overlay Legend */}
-					{isDetailed && counties.length > 0 && equipmentMode !== "none" && (
+					{counties.length > 0 && equipmentMode !== "none" && (
 						<>
 							<GeoJSON
 								data={asFeatureCollection}
@@ -336,7 +331,7 @@ export default function StateMap({
 					)}
 
 					{/* Choropleth Legend */}
-					{isDetailed && counties.length > 0 && equipmentMode === "none" && (
+					{counties.length > 0 && equipmentMode === "none" && (
 						<>
 							{dataCategory === "provisional" && (
 								<>
@@ -417,7 +412,7 @@ export default function StateMap({
 					)}
 
 					{/* Voter Bubble Overlay (OK only for now) */}
-					{isDetailed && stateFips === "40" && showBubbles && (
+					{stateFips === "40" && showBubbles && (
 						<VoterBubbleOverlay bubbles={voterBubbleData} />
 					)}
 

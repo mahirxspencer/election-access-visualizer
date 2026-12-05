@@ -1,6 +1,6 @@
 // Every jurisdiction the EAVS data addresses: the 50 states, DC and the territories.
-// Kept as a module of its own because the router needs the same list the state page uses to
-// decide what "detailed" means; two copies would drift.
+// Kept as a module of its own because the router validates state ids against it and the state page
+// needs the same list; two copies would drift.
 export const FIPS_TO_ABBR = {
 	"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT",
 	"10": "DE", "11": "DC", "12": "FL", "13": "GA", "15": "HI", "16": "ID", "17": "IL",

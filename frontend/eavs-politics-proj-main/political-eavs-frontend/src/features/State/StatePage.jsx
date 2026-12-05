@@ -40,10 +40,8 @@ import RegisteredVotersModal from "./RegisteredVotersModal";
 import DataErrorBanner from "../common/DataErrorBanner";
 import { markLoadError } from "../common/loadErrors";
 
-// Counties are drawn for every jurisdiction the EAVS data addresses; the CVAP comparison stays
-// limited to the two states that actually carry CVAP rows, because drawing an empty comparison
-// would be misleading. The FIPS table itself lives in data/stateFips so the route can share it.
-const DETAILED_STATES = Object.values(FIPS_TO_ABBR);
+// The CVAP comparison stays limited to the two states that actually carry CVAP rows, because
+// drawing an empty comparison would be misleading.
 const POLITICAL_PARTY_DETAILED = ["DE", "SC"];
 const TAB_LABELS = {
 	provisional: "Provisional Data",
@@ -66,17 +64,12 @@ export default function StatePage() {
 	const navigate = useNavigate();
 
 	const stateFeature = usStates.features.find((f) => f.id === id);
-	const isDetailed = DETAILED_STATES.includes(FIPS_TO_ABBR[id]);
 	const isPoliticalPartyDetailed = POLITICAL_PARTY_DETAILED.includes(FIPS_TO_ABBR[id]);
 
 	// The national county layer is 2.4 MB, so it is fetched on demand for the states
 	// that draw it instead of shipping in the main bundle for every visitor.
 	const [countyFeatures, setCountyFeatures] = useState([]);
 	useEffect(() => {
-		if (!isDetailed) {
-			setCountyFeatures([]);
-			return undefined;
-		}
 		let active = true;
 		import("../../data/county-boundaries.json")
 			.then((module) => {
@@ -88,7 +81,7 @@ export default function StatePage() {
 		return () => {
 			active = false;
 		};
-	}, [isDetailed]);
+	}, []);
 
 	// Header controls
 	const [category, setCategory] = useState("provisional"); // drives choropleth type later
@@ -217,7 +210,7 @@ export default function StatePage() {
 
 	// fetch equipment by county data for the detailed states (GUI-6 table and GUI-10 overlay)
 	useEffect(() => {
-		if (!isDetailed || (equipOverlay === "none" && tab !== "equipment")) {
+		if (equipOverlay === "none" && tab !== "equipment") {
 			setEquipmentByCounty([]);
 			return;
 		}
@@ -235,7 +228,7 @@ export default function StatePage() {
 		};
 
 		fetchEquipment();
-	}, [id, isDetailed, equipOverlay, tab]);
+	}, [id, equipOverlay, tab]);
 
 	// fetch voter registration data for OK only (GUI-17)
 	useEffect(() => {
@@ -332,19 +325,17 @@ export default function StatePage() {
 					</FormControl>
 
 					{/* Voting Equipment Overlay (UC-10) */}
-					{isDetailed && (
-						<FormControl sx={{ minWidth: 160 }} size="small" variant="outlined">
-							<InputLabel id="equip-label">Equipment Overlay</InputLabel>
-							<Select
-								labelId="equip-label"
-								value={equipOverlay}
-								label="Equipment Overlay"
-								onChange={(e) => setEquipOverlay(e.target.value)}>
-								<MenuItem value="none">None</MenuItem>
-								<MenuItem value="type">Type</MenuItem>
-							</Select>
-						</FormControl>
-					)}
+					<FormControl sx={{ minWidth: 160 }} size="small" variant="outlined">
+						<InputLabel id="equip-label">Equipment Overlay</InputLabel>
+						<Select
+							labelId="equip-label"
+							value={equipOverlay}
+							label="Equipment Overlay"
+							onChange={(e) => setEquipOverlay(e.target.value)}>
+							<MenuItem value="none">None</MenuItem>
+							<MenuItem value="type">Type</MenuItem>
+						</Select>
+					</FormControl>
 
 					<ResetButton
 						variant="contained"
@@ -365,7 +356,6 @@ export default function StatePage() {
 							<StateMap
 								stateFeature={stateFeature}
 								stateFips={id}
-								isDetailed={isDetailed}
 								dataCategory={mapDataCategory}
 								equipmentMode={equipOverlay}
 								equipmentByCounty={equipmentByCounty}
