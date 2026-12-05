@@ -51,9 +51,9 @@ Backend tests are `EavsServiceTest` (3), `VoterServiceTest` (9), `VoterCacheWarm
 `ApiContractTest` (6), `HealthControllerTest` (2), `MongoClientConfigTest` (2) and
 `ServerApplicationTests` (2) — 27 in total. The
 front-end tests are `bubbleSeries.test.js` (3) and `loadErrors.test.js` (3), run through `node --test`.
-The CI workflow runs the backend tests and the frontend lint, tests and build. The `a13d88a` run
-(47068213778) is green on GitHub, but it predates the `npm test` step: that step and these test
-counts are from the working tree and have not run on GitHub yet.
+The CI workflow runs the backend tests and the frontend lint, tests and build. Both jobs are green on
+GitHub for `2c45d12` (run 47494292842): 27 backend tests against the `mongo:8` service, and lint,
+`npm test` (6 tests) and build on Node 22.
 
 Runtime checks against the packaged jar with a local MongoDB: a foreign `Origin` on
 `/api/felonyPolicies/all` returns 403 with no `Access-Control-Allow-Origin` header, the configured
