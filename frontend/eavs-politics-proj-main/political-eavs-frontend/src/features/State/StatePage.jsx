@@ -66,10 +66,11 @@ export default function StatePage() {
 	const stateFeature = usStates.features.find((f) => f.id === id);
 	const isPoliticalPartyDetailed = POLITICAL_PARTY_DETAILED.includes(FIPS_TO_ABBR[id]);
 
-	// The national county layer is 2.4 MB, so it is fetched on demand for the states
-	// that draw it instead of shipping in the main bundle for every visitor.
+	// The national county layer is 2.5 MB, so it is fetched only for jurisdictions that have a map
+	// to draw it on, instead of shipping in the main bundle for every visitor.
 	const [countyFeatures, setCountyFeatures] = useState([]);
 	useEffect(() => {
+		if (!stateFeature) return undefined;
 		let active = true;
 		import("../../data/county-boundaries.json")
 			.then((module) => {
@@ -81,7 +82,7 @@ export default function StatePage() {
 		return () => {
 			active = false;
 		};
-	}, []);
+	}, [stateFeature]);
 
 	// Header controls
 	const [category, setCategory] = useState("provisional"); // drives choropleth type later
@@ -275,6 +276,13 @@ export default function StatePage() {
 
 	const mapChoroplethData = id === "40" && tab === "voter_reg" ? voterRegData : categoryTotal;
 
+	// Alaska, Puerto Rico and the territories are published as one statewide row whose GEOID ends
+	// in "000" instead of county rows. Drawing that on a county map fills every county with zero,
+	// which asserts a number the data does not contain.
+	const choroplethRows = mapChoroplethData ?? [];
+	const rowsAreStatewideOnly =
+		choroplethRows.length > 0 && choroplethRows.every((row) => String(row.county_fips ?? "").endsWith("000"));
+
 	return (
 		<Box sx={{ height: "100vh", width: "100vw", display: "flex", flexDirection: "column" }}>
 			{/* Header */}
@@ -352,7 +360,7 @@ export default function StatePage() {
 				{/* Left column: single map component that changes mode */}
 				<Box sx={{ flex: 1, p: 1 }}>
 					<Paper sx={{ height: "100%", overflow: "hidden" }}>
-						{stateFeature ? (
+						{stateFeature && !rowsAreStatewideOnly ? (
 							<StateMap
 								stateFeature={stateFeature}
 								stateFips={id}
@@ -372,12 +380,12 @@ export default function StatePage() {
 						) : (
 							<Box sx={{ p: 3 }}>
 								<Typography component="h2" variant="h6" gutterBottom>
-									No county map for this jurisdiction
+									No county-level data for this jurisdiction
 								</Typography>
 								<Typography variant="body2" color="text.secondary">
-									The EAVS extract carries this jurisdiction as a single statewide row and the
-									county boundaries in this app do not include it, so no map is drawn. The
-									statewide figures in the tables are unaffected.
+									{stateFeature
+										? "The EAVS extract publishes this state as one statewide row rather than county rows, so a county map would show zeros. The statewide figures in the tables are unaffected."
+										: "The EAVS extract carries this jurisdiction as a single statewide row and the county boundaries in this app do not include it, so no map is drawn. The statewide figures in the tables are unaffected."}
 								</Typography>
 							</Box>
 						)}
