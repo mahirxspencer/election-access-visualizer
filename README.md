@@ -201,9 +201,18 @@ Backend verification requires Maven dependencies to be downloadable. If the wrap
 
 ## License
 
-[MIT](LICENSE) © 2026 mahirxspencer.
+[MIT](LICENSE) © 2026 mahirxspencer for the code in this repository.
 
-The license covers the code in this repository. It does not cover the data the app visualises: the
-EAVS extract and the voter registration records live in MongoDB and are not committed, and
-`src/data/county-boundaries.json` is derived from US Census county boundaries (public domain) via the
-Plotly datasets mirror. Check the terms of the underlying sources before redistributing a dataset.
+Two things that license does not cover:
+
+- **Dependencies.** Most are permissive: React, MUI and axios are MIT, d3 is ISC, Leaflet is
+  BSD-2-Clause. The exception is `react-leaflet` 5 and `@react-leaflet/core` 3, which are under the
+  **Hippocratic License 2.1** — not an OSI license, and it requires the license and copyright notice
+  to accompany any copy. The built bundle carries none of those notices (Vite's minification drops
+  comments), so a redistributed build has to ship them itself; the texts are in `node_modules/react-leaflet/LICENSE.md`,
+  `node_modules/@react-leaflet/core/LICENSE.md` and `node_modules/leaflet/LICENSE`. The packaged
+  backend jar likewise bundles Apache-2.0 dependencies (Spring Boot, the MongoDB driver).
+- **Data.** The EAVS extract and the voter registration records live in MongoDB and are not
+  committed. `src/data/county-boundaries.json` is derived from US Census county boundaries (public
+  domain) via Plotly's MIT-licensed datasets mirror. Check each source's terms before redistributing
+  a dataset.
