@@ -65,5 +65,12 @@ jobs:
       - name: Test
         run: npm test
 
+      # The license texts in THIRD_PARTY_NOTICES.md are generated from the installed tree; a
+      # dependency change that skips the regeneration would publish stale notices.
+      - name: Third-party notices are current
+        run: |
+          node ../../../scripts/generate-notices.js
+          git diff --exit-code -- THIRD_PARTY_NOTICES.md
+
       - name: Build
         run: npm run build
