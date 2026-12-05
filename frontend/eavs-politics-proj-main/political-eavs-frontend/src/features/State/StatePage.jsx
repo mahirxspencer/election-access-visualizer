@@ -66,23 +66,28 @@ export default function StatePage() {
 	const stateFeature = usStates.features.find((f) => f.id === id);
 	const isPoliticalPartyDetailed = POLITICAL_PARTY_DETAILED.includes(FIPS_TO_ABBR[id]);
 
-	// The national county layer is 2.5 MB, so it is fetched only for jurisdictions that have a map
-	// to draw it on, instead of shipping in the main bundle for every visitor.
+	// The county geometry is split per state, so a state page fetches only the counties it draws
+	// instead of the 2.5 MB national layer, and only for jurisdictions that have a map at all.
 	const [countyFeatures, setCountyFeatures] = useState([]);
 	useEffect(() => {
 		if (!stateFeature) return undefined;
 		let active = true;
-		import("../../data/county-boundaries.json")
-			.then((module) => {
-				if (active) setCountyFeatures(module.default.features);
+		fetch(`${import.meta.env.BASE_URL}county/${id}.json`)
+			.then((response) => {
+				if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+				return response.json();
 			})
-			.catch(() => {
+			.then((collection) => {
+				if (active) setCountyFeatures(collection.features ?? []);
+			})
+			.catch((err) => {
+				console.error("Failed to load county boundaries:", err);
 				if (active) setCountyFeatures([]);
 			});
 		return () => {
 			active = false;
 		};
-	}, [stateFeature]);
+	}, [id, stateFeature]);
 
 	// Header controls
 	const [category, setCategory] = useState("provisional"); // drives choropleth type later

@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Generated from src/data/county-boundaries.json by scripts/split-county-boundaries.js
+public/county/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
