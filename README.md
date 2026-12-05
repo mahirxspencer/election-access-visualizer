@@ -80,18 +80,18 @@ loading a new extract to pick up the change.
 Both views are also warmed as soon as the application is ready (`VoterCacheWarmup`), on a daemon
 thread, so the first visitor does not pay for the scans, and start-up is not delayed: `/api/health`
 answers immediately. Against the development dataset the two scans take 12-20 s together on this
-machine (5 s for the counties and 7.7 s for the bubbles in the quickest run), after which the bubble
-payload is served in 0.07-0.6 s over localhost. Each
-cache has its own lock, so two requests for the *same* view never scan twice; a request for a view
-whose warm-up has not started yet still scans alongside the other one, which costs about 12 s
-instead of 7 s because the two scans compete for the database. Set
+machine (5 s for the counties and 7.7 s for the bubbles in the quickest run), after which both views
+are served from memory. Each cache has its own lock, so two requests for the *same* view never scan
+twice; a request for a view whose warm-up has not started yet still scans alongside the other one,
+which costs about 12 s instead of 7 s because the two scans compete for the database. Set
 `eavs.cache-warmup.enabled=false` to fall back to warming on first request.
 
 The bubble payload is sent as three parallel arrays (latitudes, longitudes, and one party character
 per point) with coordinates rounded to five decimals, instead of one object per block. That is
 2.1 MB, or 0.7 MB gzipped, for the same 105,676 points; the object form was 10.9 MB, or 2.7 MB
-gzipped. Once the start-up warm-up has finished, every request is answered from memory in 0.07-0.6 s over
-localhost (the spread is the 2 MB serialisation and transfer, not recomputation); a request that arrives mid-warm-up may still run its own scan, competing with the warm-up.
+gzipped. Once the start-up warm-up has finished, every request is answered from memory in 0.07-0.6 s
+over localhost; the spread is the 2 MB of serialisation and transfer, not recomputation. A request
+that arrives mid-warm-up may still run its own scan, competing with the warm-up.
 
 Database names are only a connection setting: the dataset used during development lives in
 `416project`, so those runs need
@@ -207,7 +207,7 @@ Two things that license does not cover:
 
 - **Dependencies.** Most are permissive: React, MUI and axios are MIT, d3 is ISC, Leaflet is
   BSD-2-Clause. The exception is `react-leaflet` 5 and `@react-leaflet/core` 3, which are under the
-  **Hippocratic License 2.1** — not an OSI license, and it requires the license and copyright notice
+  **Hippocratic License 2.1** — not OSI-approved, and it requires the license and copyright notice
   to accompany any copy. The built bundle carries none of those notices (Vite's minification drops
   comments), so a redistributed build has to ship them itself; the texts are in `node_modules/react-leaflet/LICENSE.md`,
   `node_modules/@react-leaflet/core/LICENSE.md` and `node_modules/leaflet/LICENSE`. The packaged
