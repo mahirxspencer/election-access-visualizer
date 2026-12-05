@@ -13,6 +13,8 @@ import java.util.Map;
  * Liveness probe for uptime checks and deploys. It reports whether the API can actually reach
  * MongoDB, which is the failure mode this API has: it starts normally against an unreachable
  * database and then answers every request with empty results.
+ *
+ * <p>How fast a failed probe answers is set by the driver, not here: see {@code MongoClientConfig}.
  */
 @RestController
 @RequestMapping("/api/health")

@@ -1,4 +1,5 @@
 import { api } from "./client";
+import { decodeBubbleSeries } from "./bubbleSeries";
 
 export async function getOklahomaVoterRegByCounty() {
 	const { data } = await api.get("/voters/registration/by-county");
@@ -20,24 +21,8 @@ export async function getRegisteredVotersByCounty({ countyName, party, page, siz
 }
 
 // get GUI-18 voter registration bubbles for Oklahoma.
-// The API sends one array of latitudes, one of longitudes and one character per point
-// ("R"/"D"/"U"): 105,676 objects were 10.9 MB on the wire, this form is about 2 MB.
+// The compact series is expanded by decodeBubbleSeries, the same way the API packs it.
 export async function getOklahomaVoterRegBubbles() {
 	const { data } = await api.get("/voters/bubbles/census-block");
 	return decodeBubbleSeries(data);
-}
-
-function decodeBubbleSeries(series) {
-	const lat = series?.lat ?? [];
-	const lon = series?.lon ?? [];
-	const parties = series?.parties ?? "";
-	const length = Math.min(lat.length, lon.length, parties.length);
-
-	// The canvas overlay expects one object per point, so the compact payload is expanded once
-	// here rather than in the render loop.
-	const bubbles = new Array(length);
-	for (let i = 0; i < length; i += 1) {
-		bubbles[i] = { lat: lat[i], lon: lon[i], majorityParty: parties[i] };
-	}
-	return bubbles;
 }

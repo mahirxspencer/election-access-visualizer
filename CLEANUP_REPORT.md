@@ -19,6 +19,8 @@
 - Suppressed exception text in the default error payload (`server.error.include-message=never`). Rejected requests are answered by `ApiExceptionHandler` with a sanitised `{"error": "..."}` body instead.
 - Bounded the voter paging endpoint (`page >= 0`, `size` between 1 and 200) and rejected non-numeric state FIPS values with 400 rather than 500.
 - Added backend tests (`EavsServiceTest`, `VoterServiceTest`, `ApiContractTest`) and a CI workflow in `.github/workflows/ci.yml`.
+- Warm the two derived voter caches on a daemon thread once the application is ready (`VoterCacheWarmup`), so the first visitor does not pay for the 12-20 s of scanning; `eavs.cache-warmup.enabled=false` turns it off, and the `test` profile does.
+- Cut the MongoDB driver's server-selection timeout from its 30 s default to 2 s (`MongoClientConfig`, property `eavs.mongo.server-selection-timeout-ms`), so `/api/health` and every other endpoint report an unreachable database in about 2 s instead of hanging for half a minute. The property is applied after the connection string, so it overrides `serverSelectionTimeoutMS` in `MONGODB_URI`. Verified against a second instance pointed at a dead port: three probes answered 503 in 2.006 s, 2.007 s and 2.007 s.
 
 ### Frontend
 
@@ -28,24 +30,30 @@
 - Confirmed `npm run build` passes.
 - Added support for `VITE_API_BASE_URL`, defaulting to `/api`.
 - Added `.env.example`.
+- Moved the compact bubble payload decoder into `src/api/bubbleSeries.js` and covered it, plus the per-source load-error tracking, with Node's built-in test runner (`npm test`, no test framework to install).
 
 ### Project cleanup
 
 - Added a root `README.md` with setup, run, and verification instructions.
 - Prepared this report for handoff.
 
-## Verification (2026-12-03)
+## Verification (2026-12-05)
 
 | Command | Result |
 | --- | --- |
-| `cd backend/server && ./mvnw -B test` | exit 0 — 16 tests, 0 failures, 0 errors |
+| `cd backend/server && ./mvnw -B test` | exit 0 — 27 tests, 0 failures, 0 errors |
+| `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm test` | exit 0 — 6 tests, 0 failures |
 | `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm run lint` | exit 0 |
 | `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm run build` | exit 0 — 908.11 kB main chunk (gzip 289.79 kB) plus a lazily loaded 2,505.09 kB county layer |
 | `cd frontend/eavs-politics-proj-main/political-eavs-frontend && npm audit --audit-level=moderate` | exit 0 — 0 vulnerabilities |
 
-Backend tests are `EavsServiceTest` (3), `VoterServiceTest` (9), `ApiContractTest` (6),
-`HealthControllerTest` (2) and `ServerApplicationTests` (1) — 21 in total. The CI workflow runs the
-backend tests and the frontend lint and build, and both jobs pass on GitHub.
+Backend tests are `EavsServiceTest` (3), `VoterServiceTest` (9), `VoterCacheWarmupTest` (3),
+`ApiContractTest` (6), `HealthControllerTest` (2), `MongoClientConfigTest` (2) and
+`ServerApplicationTests` (2) — 27 in total. The
+front-end tests are `bubbleSeries.test.js` (3) and `loadErrors.test.js` (3), run through `node --test`.
+The CI workflow runs the backend tests and the frontend lint, tests and build. The `a13d88a` run
+(47068213778) is green on GitHub, but it predates the `npm test` step: that step and these test
+counts are from the working tree and have not run on GitHub yet.
 
 Runtime checks against the packaged jar with a local MongoDB: a foreign `Origin` on
 `/api/felonyPolicies/all` returns 403 with no `Access-Control-Allow-Origin` header, the configured
