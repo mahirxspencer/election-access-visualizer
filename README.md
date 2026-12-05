@@ -198,3 +198,12 @@ framework to install: `bubbleSeries.test.js` covers the compact bubble payload a
 `loadErrors.test.js` the per-source error tracking that drives the banner.
 
 Backend verification requires Maven dependencies to be downloadable. If the wrapper is not executable after unzipping, run `chmod +x mvnw`.
+
+## License
+
+[MIT](LICENSE) © 2026 mahirxspencer.
+
+The license covers the code in this repository. It does not cover the data the app visualises: the
+EAVS extract and the voter registration records live in MongoDB and are not committed, and
+`src/data/county-boundaries.json` is derived from US Census county boundaries (public domain) via the
+Plotly datasets mirror. Check the terms of the underlying sources before redistributing a dataset.
