@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import SplashPage from "./features/Splash/SplashPage.jsx";
-import StatePage from "./features/State/StatePage.jsx";
+import StateRoute from "./features/State/StateRoute.jsx";
+import NotFoundPage from "./features/common/NotFoundPage.jsx";
 import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 
 const theme = createTheme({
@@ -21,7 +22,8 @@ export default function App() {
 			<BrowserRouter>
 				<Routes>
 					<Route path="/" element={<SplashPage />} />
-					<Route path="/state/:id" element={<StatePage />} />
+					<Route path="/state/:id" element={<StateRoute />} />
+					<Route path="*" element={<NotFoundPage />} />
 				</Routes>
 			</BrowserRouter>
 		</ThemeProvider>
