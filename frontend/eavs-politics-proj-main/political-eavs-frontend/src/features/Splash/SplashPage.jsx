@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useNavigate } from "react-router-dom";
@@ -19,7 +19,8 @@ import usStates from "../../data/us-states.json";
 
 import EquipmentByStateTable from "./EquipmentByStateTable";
 import EquipmentSummaryTable from "./EquipmentSummaryTable";
-import EquipmentByStateModal from "./EquipmentByStateModal";
+// The dialog is the only splash consumer of the d3 bar charts, so it is fetched when it opens.
+const EquipmentByStateModal = lazy(() => import("./EquipmentByStateModal.jsx"));
 import CompareModal from "./CompareModal";
 import DataErrorBanner from "../common/DataErrorBanner";
 import { markLoadError } from "../common/loadErrors";
@@ -306,11 +307,15 @@ export default function SplashPage() {
 					</MapContainer>
 				</Box>
 
-				<EquipmentByStateModal
-					open={!!selectedEquipTableState}
-					stateRow={selectedEquipTableState}
-					onClose={() => setSelectedEquipTableState(null)}
-				/>
+				{selectedEquipTableState && (
+					<Suspense fallback={null}>
+						<EquipmentByStateModal
+							open
+							stateRow={selectedEquipTableState}
+							onClose={() => setSelectedEquipTableState(null)}
+						/>
+					</Suspense>
+				)}
 
 				<CompareModal
 					open={!!compareMode}

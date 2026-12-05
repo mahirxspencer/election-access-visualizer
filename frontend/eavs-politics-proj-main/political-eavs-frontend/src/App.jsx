@@ -1,13 +1,26 @@
-import { Component, lazy, Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, useParams } from "react-router-dom";
 import SplashPage from "./features/Splash/SplashPage.jsx";
 import NotFoundPage from "./features/common/NotFoundPage.jsx";
 import { isSupportedStateId } from "./data/stateFips.js";
 import { Box, CircularProgress, CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 
+// A failed chunk request rejects the lazy import; catching it here shows why the page did not
+// load, where letting it reject unmounts the tree and leaves the blank page this app avoids.
+function LoadFailedPage() {
+	return (
+		<NotFoundPage
+			title="This page did not load"
+			message="Its code could not be downloaded. Check the connection and reload the page."
+		/>
+	);
+}
+
 // The state page draws the county layer and the d3 charts, none of which the splash screen needs,
 // so it is fetched when a state is opened instead of with the first page.
-const StatePage = lazy(() => import("./features/State/StatePage.jsx"));
+const StatePage = lazy(() =>
+	import("./features/State/StatePage.jsx").catch(() => ({ default: LoadFailedPage })),
+);
 
 const theme = createTheme({
 	palette: {
@@ -49,28 +62,6 @@ function StateRoute() {
 	);
 }
 
-// A failed chunk request rejects the lazy import, and without a boundary React unmounts the
-// whole tree, which is the blank page this app is not supposed to show.
-class RouteErrorBoundary extends Component {
-	state = { failed: false };
-
-	static getDerivedStateFromError() {
-		return { failed: true };
-	}
-
-	render() {
-		if (this.state.failed) {
-			return (
-				<NotFoundPage
-					title="This page did not load"
-					message="Its code could not be downloaded. Check the connection and open the page again from the map."
-				/>
-			);
-		}
-		return this.props.children;
-	}
-}
-
 export default function App() {
 	return (
 		<ThemeProvider theme={theme}>
@@ -78,14 +69,7 @@ export default function App() {
 			<BrowserRouter>
 				<Routes>
 					<Route path="/" element={<SplashPage />} />
-					<Route
-						path="/state/:id"
-						element={
-							<RouteErrorBoundary>
-								<StateRoute />
-							</RouteErrorBoundary>
-						}
-					/>
+					<Route path="/state/:id" element={<StateRoute />} />
 					<Route path="*" element={<NotFoundPage />} />
 				</Routes>
 			</BrowserRouter>

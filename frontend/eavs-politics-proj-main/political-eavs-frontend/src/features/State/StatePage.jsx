@@ -78,11 +78,15 @@ export default function StatePage() {
 				return response.json();
 			})
 			.then((collection) => {
-				if (active) setCountyFeatures(collection.features ?? []);
+				if (!active) return;
+				setCountyFeatures(collection.features ?? []);
+				markLoadError(setLoadErrors, "county", "");
 			})
 			.catch((err) => {
 				console.error("Failed to load county boundaries:", err);
-				if (active) setCountyFeatures([]);
+				if (!active) return;
+				setCountyFeatures([]);
+				markLoadError(setLoadErrors, "county", "County boundaries for this state are unavailable.");
 			});
 		return () => {
 			active = false;
