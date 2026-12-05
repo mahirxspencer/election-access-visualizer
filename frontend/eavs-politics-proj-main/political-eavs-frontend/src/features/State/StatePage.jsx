@@ -352,7 +352,7 @@ export default function StatePage() {
 				{/* Left column: single map component that changes mode */}
 				<Box sx={{ flex: 1, p: 1 }}>
 					<Paper sx={{ height: "100%", overflow: "hidden" }}>
-						{stateFeature && (
+						{stateFeature ? (
 							<StateMap
 								stateFeature={stateFeature}
 								stateFips={id}
@@ -367,8 +367,19 @@ export default function StatePage() {
 									if (id !== "40") return; // OK only
 									setSelectedCounty(countyName);
 									setShowRegisteredVoters(true);
-								}}
-							/>
+															}}
+						/>
+						) : (
+							<Box sx={{ p: 3 }}>
+								<Typography component="h2" variant="h6" gutterBottom>
+									No county map for this jurisdiction
+								</Typography>
+								<Typography variant="body2" color="text.secondary">
+									The EAVS extract carries this jurisdiction as a single statewide row and the
+									county boundaries in this app do not include it, so no map is drawn. The
+									statewide figures in the tables are unaffected.
+								</Typography>
+							</Box>
 						)}
 					</Paper>
 				</Box>
