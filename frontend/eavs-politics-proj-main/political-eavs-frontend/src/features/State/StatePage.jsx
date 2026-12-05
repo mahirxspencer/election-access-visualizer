@@ -69,6 +69,9 @@ export default function StatePage() {
 	// The county geometry is split per state, so a state page fetches only the counties it draws
 	// instead of the 2.5 MB national layer, and only for jurisdictions that have a map at all.
 	const [countyFeatures, setCountyFeatures] = useState([]);
+	// A failed download leaves the counties undrawable, which the map pane says in place of the map
+	// rather than drawing a lone state outline with no explanation.
+	const [countyFailed, setCountyFailed] = useState(false);
 	useEffect(() => {
 		if (!stateFeature) return undefined;
 		let active = true;
@@ -80,13 +83,13 @@ export default function StatePage() {
 			.then((collection) => {
 				if (!active) return;
 				setCountyFeatures(collection.features ?? []);
-				markLoadError(setLoadErrors, "county", "");
+				setCountyFailed(false);
 			})
 			.catch((err) => {
 				console.error("Failed to load county boundaries:", err);
 				if (!active) return;
 				setCountyFeatures([]);
-				markLoadError(setLoadErrors, "county", "County boundaries for this state are unavailable.");
+				setCountyFailed(true);
 			});
 		return () => {
 			active = false;
@@ -107,6 +110,7 @@ export default function StatePage() {
 	// Errors belong to the state that produced them, so they are dropped when the state changes.
 	useEffect(() => {
 		setLoadErrors({});
+		setCountyFailed(false);
 	}, [id]);
 
 	// Data states for barchart / table / choropleth
@@ -369,7 +373,7 @@ export default function StatePage() {
 				{/* Left column: single map component that changes mode */}
 				<Box sx={{ flex: 1, p: 1 }}>
 					<Paper sx={{ height: "100%", overflow: "hidden" }}>
-						{stateFeature && !rowsAreStatewideOnly ? (
+						{stateFeature && !rowsAreStatewideOnly && !countyFailed ? (
 							<StateMap
 								stateFeature={stateFeature}
 								stateFips={id}
@@ -389,12 +393,14 @@ export default function StatePage() {
 						) : (
 							<Box sx={{ p: 3 }}>
 								<Typography component="h2" variant="h6" gutterBottom>
-									No county-level data for this jurisdiction
+									{countyFailed ? "County map unavailable" : "No county-level data for this jurisdiction"}
 								</Typography>
 								<Typography variant="body2" color="text.secondary">
-									{stateFeature
-										? "The EAVS extract publishes this state as one statewide row rather than county rows, so a county map would show zeros. The statewide figures in the tables are unaffected."
-										: "The EAVS extract carries this jurisdiction as a single statewide row and the county boundaries in this app do not include it, so no map is drawn. The statewide figures in the tables are unaffected."}
+									{!stateFeature
+										? "The EAVS extract carries this jurisdiction as a single statewide row and the county boundaries in this app do not include it, so no map is drawn. The statewide figures in the tables are unaffected."
+										: countyFailed
+											? "The county boundaries for this state could not be downloaded, so the counties are not drawn. The statewide figures in the tables are unaffected."
+											: "The EAVS extract publishes this state as one statewide row rather than county rows, so a county map would show zeros. The statewide figures in the tables are unaffected."}
 								</Typography>
 							</Box>
 						)}

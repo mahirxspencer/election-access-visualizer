@@ -15,14 +15,17 @@ export async function splitCountyBoundaries(projectRoot = process.cwd()) {
 
 	const sourceInfo = await stat(source);
 	const stamp = Number((await readFile(stampFile, "utf8").catch(() => "")).trim());
-	// Remove the stamp an older build wrote into the served tree.
-	await rm(path.join(outDir, ".source-mtime"), { force: true });
-	if (stamp === sourceInfo.mtimeMs) return;
+	// A stamp alone once skipped the work after the outputs were deleted, which produced a build
+	// with no county layer, so the skip also requires the 52 state files to be there.
+	const outputs = await readdir(outDir).catch(() => []);
+	const outputsLookComplete = outputs.filter((f) => /^\d{2}\.json$/.test(f)).length >= 52;
+	if (stamp === sourceInfo.mtimeMs && outputsLookComplete) return;
 
 	const collection = JSON.parse(await readFile(source, "utf8"));
 	const byState = new Map();
 	for (const feature of collection.features) {
-		const state = String(feature.properties?.STATEFP ?? "").padStart(2, "0");
+		// No padding: "6" and a missing code are not the data's two-digit codes and are dropped.
+		const state = String(feature.properties?.STATEFP ?? "");
 		if (!/^\d{2}$/.test(state)) continue;
 		if (!byState.has(state)) byState.set(state, []);
 		byState.get(state).push(feature);
@@ -38,6 +41,7 @@ export async function splitCountyBoundaries(projectRoot = process.cwd()) {
 		if (file.endsWith(".json") && !byState.has(file.slice(0, -".json".length))) {
 			await rm(path.join(outDir, file));
 		}
+		if (file === ".source-mtime") await rm(path.join(outDir, file));
 	}
 	await mkdir(path.dirname(stampFile), { recursive: true });
 	await writeFile(stampFile, String(sourceInfo.mtimeMs));
