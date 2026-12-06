@@ -94,6 +94,15 @@ class ApiContractTest {
     }
 
     @Test
+    void voterBulkRoutes_areNotExposed() throws Exception {
+        // Only the paged /registered route returns names. These three used to dump every voter in
+        // a county or party, names included, in a single response.
+        mockMvc.perform(get("/api/voters/Adair")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/voters/Adair/Dem")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/voters/party/Dem")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void equipmentInfo_returnsTotalsWith200() throws Exception {
         when(eavsService.getEquipmentInfo(2024)).thenReturn(new USEquipmentViewDTO(
                 2024,

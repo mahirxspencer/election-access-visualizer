@@ -31,18 +31,6 @@ public class VoterService {
         this.voterRepository = voterRepository;
     }
 
-    public List<Voter> getVotersByCounty(String county) {
-        return voterRepository.findByCounty(county);
-    }
-
-    public List<Voter> getVotersByCountyAndParty(String county, String party) {
-        return voterRepository.findByCountyAndParty(county, party);
-    }
-
-    public List<Voter> getVotersByParty(String party) {
-        return voterRepository.findByParty(party);
-    }
-
     public List<VoterRegCountyDTO> getVoterRegByCounty() {
         List<VoterRegCountyDTO> cached = countyRegistration;
         if (cached != null) {
