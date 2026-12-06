@@ -2,6 +2,17 @@
 
 Full-stack project with a Spring Boot + MongoDB backend and React/Vite frontend for election administration, voter registration, voting equipment, CVAP, and felony policy visualizations.
 
+## Demo
+
+![Walkthrough of the equipment tables, Oklahoma's county map with voter bubbles and registration table, and South Carolina's equipment overlay](docs/demo/demo.gif)
+
+[Download the 38-second recording (MP4, 2.5 MB)](docs/demo/demo.mp4).
+
+The recording runs against the development dataset: the 2024 equipment tables, Oklahoma's county
+choropleth and 105,676-point census-block bubble overlay, voter registration by county, and South
+Carolina's CVAP score with the equipment-type overlay. The registration view shows county aggregates;
+individual voter names are not shown.
+
 ## Project structure
 
 ```text
