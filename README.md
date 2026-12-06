@@ -10,8 +10,9 @@ Full-stack project with a Spring Boot + MongoDB backend and React/Vite frontend 
 
 The recording runs against the development dataset: the 2024 equipment tables, Oklahoma's county
 choropleth and 105,676-point census-block bubble overlay, voter registration by county, and South
-Carolina's CVAP score with the equipment-type overlay. The registration view shows county aggregates;
-individual voter names are not shown.
+Carolina's CVAP score with the equipment-type overlay. It is local only; this repository does not
+host a public instance. The registration view shows county aggregates; individual voter names are
+not shown.
 
 ## Project structure
 
