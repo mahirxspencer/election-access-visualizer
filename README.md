@@ -236,7 +236,11 @@ npm audit --audit-level=moderate
 framework to install: 16 tests across five files. `bubbleSeries.test.js` covers the compact bubble
 payload, `stateFips.test.js` the accepted FIPS codes, `stateRows.test.js` which rows belong to the
 state that loaded them, `loadErrors.test.js` the per-source error tracking behind the banner, and
-`scripts/split-county-boundaries.test.js` the county-geometry splitter.
+`scripts/split-county-boundaries.test.js` the splitter's per-state output and its skip and rebuild
+rules.
+
+No test mounts a React component, so the state page's data loading is verified in the browser
+rather than in the suite.
 
 Backend verification requires Maven dependencies to be downloadable. If the wrapper is not executable after unzipping, run `chmod +x mvnw`.
 
