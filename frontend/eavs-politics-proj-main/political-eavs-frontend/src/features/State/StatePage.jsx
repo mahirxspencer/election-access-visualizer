@@ -184,6 +184,12 @@ export default function StatePage() {
 
 	// fetch categorical data based on drop-down selection (GUI 3-5/7-9)
 	useEffect(() => {
+		// The new category has its own columns, so the previous category's rows must not be
+		// rendered under them while the request is in flight: they lack these fields and show NaN.
+		setCategorySummary(null);
+		setCategoryRegions([]);
+		setCategoryTotal(null);
+
 		const fetchCategoryData = async () => {
 			try {
 				let data;
