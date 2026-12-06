@@ -38,6 +38,33 @@ MONGODB_URI=mongodb://localhost:27017/electiondb
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
 
+### Docker
+
+`backend/server/Dockerfile` builds a two-stage image: Maven packages the jar, then a JRE image runs
+it as an unprivileged user. The container listens on an injected `PORT` (8080 when unset) and gives
+the JVM 60% of the container's memory as heap:
+
+```bash
+docker build -t eavs-api backend/server
+docker run --rm -p 8080:8080 \
+  -e MONGODB_URI="mongodb+srv://user:password@cluster.example/416project" \
+  -e CORS_ALLOWED_ORIGINS="https://your-frontend.example" \
+  -e EAVS_MONGO_SERVER_SELECTION_TIMEOUT_MS=10000 \
+  eavs-api
+```
+
+The image contains no database, so `MONGODB_URI` must reach one; `/api/health` answers 200 only
+after that connection succeeds. Raise the server-selection timeout for a remote database: the 2 s
+default is tuned for a local MongoDB, and against a cold or distant Atlas primary it makes the
+health probe fail (and a host restart the service) before the driver has found a server. Atlas also
+refuses addresses that are not on its Network Access list, so allow the host's egress addresses (or
+`0.0.0.0/0`) before the first deploy, or `/api/health` stays 503. On a host such as Render, create a
+Docker service with `backend/server` as its root directory, set the same variables, and use
+`/api/health` as the health check path.
+
+The API has no authentication (see above), so a public deployment exposes every endpoint to anyone
+with the URL, including the paged voter names behind `/api/voters/registered/{county}`.
+
 ### Expected data layout
 
 The API does not create or seed data; it reads these collections from the database named in
@@ -46,7 +73,7 @@ The API does not create or seed data; it reads these collections from the databa
 | Collection | Model | Used by |
 | --- | --- | --- |
 | `EAVS` | `Eavs` | every `/api/eavs/**` endpoint |
-| `voterswithbubble` | `Voter` | every `/api/voters/**` endpoint (the `blockBubble` sub-document is required for `/api/voters/bubbles/census-block`) |
+| `voterswithbubble` | `Voter` | `/api/voters/registration/by-county`, `/api/voters/bubbles/census-block` and `/api/voters/registered/{county}` (the `blockBubble` sub-document is required for the bubble series) |
 | `felony` | `FelonyPolicy` | `/api/felonyPolicies/**` |
 | `cdCVAP` | `CDcvap` | CVAP lookups behind `/api/eavs/cvapPct/**` and the opt-in/opt-out comparison |
 

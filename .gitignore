@@ -6,4 +6,5 @@ dist/
 target/
 *.log
 *.local
+.env
 scripts/data/*.txt
