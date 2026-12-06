@@ -190,6 +190,10 @@ export default function StatePage() {
 		setCategoryRegions([]);
 		setCategoryTotal(null);
 
+		// A response that lands after the category or state changed belongs to a view that is
+		// gone, so it must not overwrite the current one with another category's rows.
+		let active = true;
+
 		const fetchCategoryData = async () => {
 			try {
 				let data;
@@ -215,6 +219,8 @@ export default function StatePage() {
 						return;
 				}
 
+				if (!active) return;
+
 				if (data) {
 					setCategorySummary(data.summary || {});
 					setCategoryRegions(data.counties || []);
@@ -223,6 +229,7 @@ export default function StatePage() {
 				}
 			} catch (err) {
 				console.error(`Failed to load ${category} data:`, err);
+				if (!active) return;
 				markLoadError(setLoadErrors, "category", "Category data is unavailable.");
 				setCategorySummary({});
 				setCategoryRegions([]);
@@ -231,6 +238,10 @@ export default function StatePage() {
 		};
 
 		fetchCategoryData();
+
+		return () => {
+			active = false;
+		};
 	}, [id, category]);
 
 	// fetch equipment by county data for the detailed states (GUI-6 table and GUI-10 overlay)
