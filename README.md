@@ -1,4 +1,4 @@
-# EAVS Politics Project
+# Election Access Visualizer
 
 Full-stack project with a Spring Boot + MongoDB backend and React/Vite frontend for election administration, voter registration, voting equipment, CVAP, and felony policy visualizations.
 
@@ -233,8 +233,10 @@ npm audit --audit-level=moderate
 ```
 
 `npm test` runs the front-end unit tests with Node's built-in test runner, so there is no test
-framework to install: `bubbleSeries.test.js` covers the compact bubble payload and
-`loadErrors.test.js` the per-source error tracking that drives the banner.
+framework to install: 16 tests across five files. `bubbleSeries.test.js` covers the compact bubble
+payload, `stateFips.test.js` the accepted FIPS codes, `stateRows.test.js` which rows belong to the
+state that loaded them, `loadErrors.test.js` the per-source error tracking behind the banner, and
+`scripts/split-county-boundaries.test.js` the county-geometry splitter.
 
 Backend verification requires Maven dependencies to be downloadable. If the wrapper is not executable after unzipping, run `chmod +x mvnw`.
 
