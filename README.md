@@ -80,7 +80,7 @@ Docker service with `backend/server` as its root directory, set the same variabl
 The API has no authentication (see above), so a public deployment exposes every endpoint to anyone
 with the URL, including the paged voter names behind `/api/voters/registered/{county}`.
 
-#### Trying the image with an empty database
+#### Trying the image against a database
 
 MongoDB can also run in a container on the same Docker network, which gives the image a database
 without a host install:
@@ -108,13 +108,14 @@ forwards `host.docker.internal` to the host, so the image also runs against the 
 `416project` database:
 
 ```bash
-docker run --rm -p 8081:8080 \
+docker run --rm -p 8082:8080 \
   -e MONGODB_URI="mongodb://host.docker.internal:27017/416project" \
   eavs-api
 ```
 
-On Linux, `host.docker.internal` is not defined by default and a container cannot reach a server
-bound to the host loopback, so start MongoDB on an address the container can reach.
+Port 8082 lets this run beside the empty database above. On Linux, `host.docker.internal` is not
+defined by default and a container cannot reach a server bound to the host loopback, so start
+MongoDB on an address the container can reach.
 
 ### Expected data layout
 
