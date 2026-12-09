@@ -103,8 +103,18 @@ docker rm -f eavs-mongo
 docker network rm eavs
 ```
 
-A MongoDB that runs on the host is not reachable this way by default: the local install binds
-`127.0.0.1`, which a container cannot reach.
+To use the MongoDB on the host instead, point the container at it by name. Docker Desktop
+forwards `host.docker.internal` to the host, so the image also runs against the development
+`416project` database:
+
+```bash
+docker run --rm -p 8081:8080 \
+  -e MONGODB_URI="mongodb://host.docker.internal:27017/416project" \
+  eavs-api
+```
+
+On Linux, `host.docker.internal` is not defined by default and a container cannot reach a server
+bound to the host loopback, so start MongoDB on an address the container can reach.
 
 ### Expected data layout
 
