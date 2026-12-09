@@ -66,8 +66,11 @@ docker run --rm -p 8080:8080 \
 ```
 
 The image contains no database, so `MONGODB_URI` must reach one; `/api/health` answers 200 only
-after that connection succeeds. Raise the server-selection timeout for a remote database: the 2 s
-default is tuned for a local MongoDB, and against a cold or distant Atlas primary it makes the
+after that connection succeeds. Replace every placeholder before you run it: a string that does not
+start with `mongodb://` or `mongodb+srv://` stops the container at start-up with `The connection
+string is invalid`, and a valid string that reaches nothing still starts it, with `/api/health`
+answering 503. Raise the server-selection timeout for a remote database: the 2 s default is tuned
+for a local MongoDB, and against a cold or distant Atlas primary it makes the
 health probe fail (and a host restart the service) before the driver has found a server. Atlas also
 refuses addresses that are not on its Network Access list, so allow the host's egress addresses (or
 `0.0.0.0/0`) before the first deploy, or `/api/health` stays 503. On a host such as Render, create a
@@ -76,6 +79,32 @@ Docker service with `backend/server` as its root directory, set the same variabl
 
 The API has no authentication (see above), so a public deployment exposes every endpoint to anyone
 with the URL, including the paged voter names behind `/api/voters/registered/{county}`.
+
+#### Trying the image with an empty database
+
+MongoDB can also run in a container on the same Docker network, which gives the image a database
+without a host install:
+
+```bash
+docker network create eavs
+docker run -d --name eavs-mongo --network eavs mongo:8
+docker run --rm -p 8081:8080 --network eavs \
+  -e MONGODB_URI="mongodb://eavs-mongo:27017/416project" \
+  eavs-api
+```
+
+That database starts empty: `/api/health` on `http://localhost:8081` answers
+`{"status":"ok","database":"up"}`, and `/api/voters/registration/by-county` returns `[]`. Port
+8081 keeps this clear of the API from the Backend section, which uses 8080. Remove the test
+container and network when you are done:
+
+```bash
+docker rm -f eavs-mongo
+docker network rm eavs
+```
+
+A MongoDB that runs on the host is not reachable this way by default: the local install binds
+`127.0.0.1`, which a container cannot reach.
 
 ### Expected data layout
 
