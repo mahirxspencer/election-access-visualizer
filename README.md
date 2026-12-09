@@ -271,7 +271,7 @@ rules.
 No test mounts a React component, so the state page's data loading is verified in the browser
 rather than in the suite.
 
-Backend verification requires Maven dependencies to be downloadable. If the wrapper is not executable after unzipping, run `chmod +x mvnw`.
+Backend checks use the same wrapper: `cd backend/server && ./mvnw -B test` runs the 28 backend tests, and they pass without a MongoDB instance. Maven dependencies must be downloadable. If the wrapper is not executable after unzipping, run `chmod +x mvnw`.
 
 ## License
 
